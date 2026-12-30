@@ -357,7 +357,9 @@ class MergeCommits(FixesInCompass):
     def test_a_merge_that_only_quotes_a_merged_pull_request_belongs_to_its_author(self):
         self.merge_fix(number=12, by="friend", message=None, body="", merged_by="friend")
         message = "Merge branch 'needle'\n\nMerge pull request #12 from friend/fix\n\nFixes #4"
-        sha = self.github.add_commit(COMPASS, "octo", message, is_merge=True)
+        sha = self.github.add_commit(
+            COMPASS, "octo", message, is_merge=True, merged_authors=["octo", "friend"]
+        )
         self.cli("sync")
         self.assertEqual(self.credited_changes(), {f"{COMPASS}#4": f"{COMPASS}@{sha}"})
 
@@ -384,10 +386,161 @@ class MergeCommits(FixesInCompass):
     def test_an_old_merge_belongs_to_nobody_if_its_pull_request_cannot_be_read(self):
         merge_commit = self.merge_before_github_listed_it(by="octo")
         del self.github.pulls[COMPASS, 12]
+        for commit in self.github.commits_brought_in[tuple(merge_commit.split("@"))]:
+            commit["author"] = None
         self.link_by_hand(merge_commit)
         self.cli("sync")
         self.assertIsNone(self.records()["items"][merge_commit]["author_id"])
         self.assertEqual(self.credited_changes(), {})
+
+    def your_merge_that_names_pull_request_12(self, *, merged_authors, **merge):
+        """You press the button or merge by hand. The message names a pull request, whatever the merge really holds."""
+        sha = self.github.add_commit(
+            COMPASS,
+            "octo",
+            "Merge pull request #12 from friend/fix\n\nFixes #4",
+            is_merge=True,
+            merged_authors=merged_authors,
+            **merge,
+        )
+        return f"{COMPASS}@{sha}"
+
+    def test_your_merge_stays_yours_if_it_only_names_someone_elses_unmerged_pull_request(self):
+        for state, closed_at in (("open", None), ("closed", "2026-01-05T12:00:00Z")):
+            for repositories in ([COMPASS], ["friend/*"]):
+                with self.subTest(state=state, repositories=repositories):
+                    self.setUp()
+                    self.config["repositories"] = repositories
+                    self.save()
+                    self.github.add_pull(COMPASS, 12, by="friend", closed_at=closed_at)
+                    merge_commit = self.your_merge_that_names_pull_request_12(
+                        merged_authors=["octo"]
+                    )
+                    self.cli("sync")
+                    self.assertEqual(self.credited_changes(), {f"{COMPASS}#4": merge_commit})
+
+    def test_a_merge_that_holds_a_pull_request_belongs_to_its_opener_also_if_github_calls_it_unmerged(
+        self,
+    ):
+        """Merged by hand, a pull request can stay open or closed on GitHub. Its last commit shows that it's in."""
+        for closed_at in (None, "2026-01-05T12:00:00Z"):
+            for opener, counts in (("friend", False), ("octo", True)):
+                with self.subTest(closed_at=closed_at, opener=opener):
+                    self.setUp()
+                    self.github.add_pull(COMPASS, 12, by=opener, closed_at=closed_at)
+                    # Someone else wrote the commits, so only the pull request says whose change it is.
+                    merge_commit = self.your_merge_that_names_pull_request_12(
+                        merged_authors=["friend" if opener == "octo" else "octo"]
+                    )
+                    _, last_commit = self.github.commits[tuple(merge_commit.split("@"))]["parents"]
+                    self.github.pulls[COMPASS, 12]["head"] = last_commit
+                    self.cli("sync")
+                    self.assertEqual(
+                        self.credited_changes(), {f"{COMPASS}#4": merge_commit} if counts else {}
+                    )
+
+    def test_a_merge_without_the_named_pull_request_belongs_to_whoever_wrote_all_its_commits(self):
+        """Old projects moved between repositories, so the number in a message can mean another pull request here."""
+        for merged_authors, author in (
+            (["octo"], "octo"),
+            (["octo", "octo"], "octo"),
+            (["friend"], "friend"),
+            (["octo", "friend"], None),
+            (["friend", "octo"], None),
+            ([None], None),
+            (["octo", None], None),
+        ):
+            for pull in ("merged elsewhere", "open", "missing"):
+                with self.subTest(merged_authors=merged_authors, pull=pull):
+                    self.setUp()
+                    opener = "friend" if author == "octo" else "octo"
+                    if pull == "merged elsewhere":
+                        self.github.merge_pull(COMPASS, 12, by=opener, body="")
+                    elif pull == "open":
+                        self.github.add_pull(COMPASS, 12, by=opener)
+                    merge_commit = self.your_merge_that_names_pull_request_12(
+                        merged_authors=merged_authors
+                    )
+                    self.link_by_hand(merge_commit)
+                    self.cli("sync")
+                    facts = self.records()["items"][merge_commit]
+                    self.assertEqual(
+                        facts["author_id"], author and self.github.accounts[author]["id"]
+                    )
+                    self.assertEqual(facts["own"], author == "octo")
+
+    def test_a_pull_request_that_ends_where_the_merge_started_is_not_in_it(self):
+        merge_commit = self.your_merge_that_names_pull_request_12(merged_authors=["octo"])
+        self.github.add_pull(COMPASS, 12, by="friend")
+        before, _ = self.github.commits[tuple(merge_commit.split("@"))]["parents"]
+        self.github.pulls[COMPASS, 12]["head"] = before
+        self.cli("sync")
+        self.assertEqual(self.credited_changes(), {f"{COMPASS}#4": merge_commit})
+
+    def test_a_merge_inside_the_merged_commits_makes_no_difference(self):
+        merge_commit = self.your_merge_that_names_pull_request_12(merged_authors=["octo", "friend"])
+        merge_inside = self.github.commits_brought_in[tuple(merge_commit.split("@"))][1]
+        merge_inside["parents"].append({"sha": "3" * 40})
+        self.cli("sync")
+        self.assertEqual(self.credited_changes(), {f"{COMPASS}#4": merge_commit})
+
+    def test_a_merge_with_more_commits_than_github_lists_belongs_to_nobody(self):
+        """GitHub lists 250 commits. With the merge itself, 249 others are all that FixLog can check."""
+        for number_of_commits, counts in ((249, True), (250, False)):
+            with self.subTest(number_of_commits=number_of_commits):
+                self.setUp()
+                merge_commit = self.your_merge_that_names_pull_request_12(
+                    merged_authors=["octo"] * number_of_commits
+                )
+                self.cli("sync")
+                self.assertEqual(
+                    self.credited_changes(), {f"{COMPASS}#4": merge_commit} if counts else {}
+                )
+
+    def test_a_malformed_answer_about_the_merged_commits_stops_the_sync_and_keeps_the_saved_fix(
+        self,
+    ):
+        merge_commit = self.your_merge_that_names_pull_request_12(merged_authors=["octo"])
+        self.github.add_pull(COMPASS, 12, by="friend")
+        self.cli("sync")
+        before = self.outputs()
+        self.assertEqual(self.credited_changes(), {f"{COMPASS}#4": merge_commit})
+        pull = self.github.pulls[COMPASS, 12]
+        for damage in ({"head": None}, {"head": {}}, {"head": {"sha": None}}, {"head": "x"}):
+            with self.subTest(damage=damage), patch.dict(pull, damage):
+                self.cli("sync", rc=2)
+                self.assertEqual(self.outputs(), before)
+        answer = self.github.get
+        comparison, _ = answer(
+            f"/repos/{COMPASS}/compare/{'0' * 40}...{merge_commit.split('@')[1]}"
+        )
+        commit, *others = comparison["commits"]
+        for damaged in (
+            None,
+            [],
+            "x",
+            {},
+            {**comparison, "commits": None},
+            {**comparison, "commits": {}},
+            {**comparison, "commits": [None, *others]},
+            {**comparison, "commits": [{**commit, "parents": None}, *others]},
+            {**comparison, "commits": [{**commit, "author": {}, "parents": "x"}, *others]},
+            {**comparison, "commits": [{**commit, "author": {"id": "7"}}, *others]},
+            {**comparison, "commits": [{"parents": commit["parents"]}, *others]},
+            {**comparison, "commits": comparison["commits"][1:]},
+            {**comparison, "total_commits": None},
+            {**comparison, "total_commits": "2"},
+            {**comparison, "total_commits": 0},
+            {**comparison, "commits": [], "total_commits": 0},
+        ):
+
+            def get(path):
+                is_question = f"/compare/{'0' * 40}..." in path
+                return (damaged, False) if is_question else answer(path)
+
+            with self.subTest(damaged=damaged), patch.object(self.github, "get", side_effect=get):
+                self.cli("sync", rc=2)
+                self.assertEqual(self.outputs(), before)
 
     def test_a_merge_belongs_to_its_author_while_the_pull_request_with_it_is_open(self):
         sha = self.github.add_commit(COMPASS, "octo", "Merge main\n\nFixes #4", is_merge=True)
@@ -433,7 +586,17 @@ class MergeCommits(FixesInCompass):
             sha for (_, sha), commit in self.github.commits.items() if len(commit["parents"]) == 2
         )
         commit = self.github.commits[COMPASS, sha]
-        for parents in (None, {}, "x", 2, ["x"], [None, None]):
+        for parents in (
+            None,
+            {},
+            "x",
+            2,
+            ["x"],
+            [None, None],
+            [{}, {}],
+            [{"sha": None}, {"sha": None}],
+            [{"sha": "x"}, {"sha": "1" * 40}],
+        ):
             with self.subTest(parents=parents), patch.dict(commit, parents=parents):
                 self.cli("sync", rc=2)
                 self.assertEqual(self.outputs(), before)
