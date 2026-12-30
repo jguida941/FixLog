@@ -17,6 +17,7 @@ class FakeGitHub:
     def __init__(self):
         self.accounts, self.repositories, self.issues, self.pulls, self.commits = {}, {}, {}, {}, {}
         self.commits_off_main, self.commits_of_pulls, self.closing_records = {}, {}, {}
+        self.commits_brought_in = {}
         self.requested_paths, self.requested_closings = [], []
         self.token = "token"
         self.last_id = 100
@@ -70,9 +71,12 @@ class FakeGitHub:
         committer=None,
         branch="main",
         is_merge=False,
+        merged_authors=None,
     ):
         """Push a commit. As on GitHub, "Fixes #4" in its message closes issue 4 once the default branch has it.
-        by is None for an author whose email belongs to no account."""
+        by is None for an author whose email belongs to no account.
+        A merge brings in one commit by each of merged_authors, or by its own author if nobody is named.
+        """
         sha = hashlib.sha1(
             f"{repository} {by} {message} {at} {len(self.commits)}".encode()
         ).hexdigest()
@@ -82,9 +86,20 @@ class FakeGitHub:
             "author": self.accounts.get(by),
             "committer": self.accounts[committer or by],
             "commit": {"message": message, "author": {"date": at}, "committer": {"date": at}},
-            "parents": [{"sha": "0" * 40}, {"sha": "1" * 40}][: 2 if is_merge else 1],
+            "parents": [{"sha": "0" * 40}],
             "repository": {"full_name": repository},
         }
+        if is_merge:
+            brought_in = [
+                {
+                    "sha": hashlib.sha1(f"{sha} brings in {position}".encode()).hexdigest(),
+                    "author": self.accounts.get(author),
+                    "parents": [{"sha": "0" * 40}],
+                }
+                for position, author in enumerate(merged_authors or [by])
+            ]
+            self.commits_brought_in[repository, sha] = brought_in
+            self.commits[repository, sha]["parents"].append({"sha": brought_in[-1]["sha"]})
         if branch == "main":
             self.close_named_issues(repository, message, by=committer or by, at=at, commit_sha=sha)
         else:
@@ -95,6 +110,28 @@ class FakeGitHub:
         for number in re.findall(r"\bFixes #(\d+)", text):
             if self.issues[repository, int(number)]["state"] == "open":
                 self.close_issue(repository, int(number), by=by, at=at, **closer)
+
+    def add_pull(self, repository, number, *, by, title="A change", body="", closed_at=None):
+        """Open a pull request, and close it again without a merge if closed_at is given."""
+        opened_at = "2026-01-02T12:00:00Z"
+        self.pulls[repository, number] = {
+            "number": number,
+            "title": title,
+            "html_url": f"https://github.com/{repository}/pull/{number}",
+            "user": self.accounts[by],
+            "state": "closed" if closed_at else "open",
+            "merged": False,
+            "merged_at": None,
+            "closed_at": closed_at,
+            "created_at": opened_at,
+            "updated_at": closed_at or opened_at,
+            "merge_commit_sha": None,
+            "body": body,
+            "pull_request": {},
+            "head": {"sha": hashlib.sha1(f"{repository} pull {number}".encode()).hexdigest()},
+            "base": {"ref": "main", "repo": self.repositories[repository]},
+        }
+        self.commits_of_pulls[repository, number] = set()
 
     def merge_pull(
         self,
@@ -114,8 +151,9 @@ class FakeGitHub:
         With merged_by, that account pressed the button for a merge commit. GitHub makes it the commit's author.
         With head, it brings the commits of that branch along. Into main, it closes the issues that its text names.
         """
-        url = f"https://github.com/{repository}/pull/{number}"
-        commits_of_pull = self.commits_of_pulls[repository, number] = set()
+        self.add_pull(repository, number, by=by, title=title, body=body)
+        pull = self.pulls[repository, number]
+        commits_of_pull = self.commits_of_pulls[repository, number]
         for (name, sha), branch in list(self.commits_off_main.items()):
             if (name, branch) == (repository, head):
                 del self.commits_off_main[name, sha]
@@ -131,25 +169,22 @@ class FakeGitHub:
             at=at,
             branch=base,
             is_merge=bool(merged_by),
+            merged_authors=[by],
         )
+        if merged_by:
+            pull["head"]["sha"] = self.commits[repository, merge_sha]["parents"][1]["sha"]
         if base == "main":
-            self.close_named_issues(repository, body, by=by, at=at, pull_url=url)
-        self.pulls[repository, number] = {
-            "number": number,
-            "title": title,
-            "html_url": url,
-            "user": self.accounts[by],
-            "state": "closed",
-            "merged": True,
-            "merged_at": at,
-            "closed_at": at,
-            "created_at": at,
-            "updated_at": at,
-            "merge_commit_sha": merge_sha,
-            "body": body,
-            "pull_request": {},
-            "base": {"ref": base, "repo": self.repositories[repository]},
-        }
+            self.close_named_issues(repository, body, by=by, at=at, pull_url=pull["html_url"])
+        pull.update(
+            state="closed",
+            merged=True,
+            merged_at=at,
+            closed_at=at,
+            created_at=at,
+            updated_at=at,
+            merge_commit_sha=merge_sha,
+        )
+        pull["base"]["ref"] = base
 
     def close_issue(self, repository, number, *, by, at, commit_sha=None, pull_url=None):
         """Close an issue. The timeline names only a commit, the GraphQL record of the closing also a pull request."""
@@ -245,12 +280,18 @@ class FakeGitHub:
                 ]
             return self.commits[repository_name, newest_sha if ident == "main" else ident]
         if artifact_type == "compare":
-            sha = ident.split("...")[0]
+            sha, head = ident.split("...")
             on_main = (repository_name, sha) not in self.commits_off_main
+            commits = [
+                *self.commits_brought_in.get((repository_name, head), []),
+                self.commits[repository_name, head],
+            ]
             return {
                 "status": "ahead" if on_main else "diverged",
                 "base_commit": {"sha": sha},
                 "merge_base_commit": {"sha": sha if on_main else "f" * 40},
+                "total_commits": len(commits),
+                "commits": commits[-250:],
             }
         artifacts = {"issues": self.issues, "pulls": self.pulls}[artifact_type]
         if (repository_name, int(ident)) not in artifacts:

@@ -40,6 +40,9 @@ from .model import (
     wildcard_owner,
 )
 
+# GitHub's comparison counts all commits, but lists only the last 250 of them.
+MAX_COMMITS_IN_COMPARISON = 250
+
 
 def is_limit_used_up(error):
     return error.code in (403, 429) and error.headers.get("X-RateLimit-Remaining") == "0"
@@ -222,6 +225,28 @@ def author_id(answer, kind):
     return account["id"]
 
 
+def author_of_merged_commits(api, repository, merge_sha, parent_shas):
+    """The account that wrote every commit that a merge brought in, or None if that isn't one known account.
+
+    A merge among those commits is no work of its own, so it isn't looked at. That leaves out the merge itself too.
+    """
+    comparison, _ = api.get(f"/repos/{repository}/compare/{parent_shas[0]}...{merge_sha}")
+    need(
+        has_type(comparison, {"total_commits": int, "commits": list})
+        and comparison["total_commits"] > 0
+        and len(comparison["commits"])
+        == min(comparison["total_commits"], MAX_COMMITS_IN_COMPARISON)
+        and all(has_type(commit, {"parents": list}) for commit in comparison["commits"]),
+        "Malformed list of the commits in a merge.",
+    )
+    if comparison["total_commits"] > MAX_COMMITS_IN_COMPARISON:
+        return None
+    authors = {
+        author_id(commit, "@") for commit in comparison["commits"] if len(commit["parents"]) < 2
+    }
+    return authors.pop() if len(authors) == 1 else None
+
+
 def change_author_id(api, answer, ref, user_id):
     """The account that a pull request or commit belongs to, or None if no single account is known.
 
@@ -234,7 +259,11 @@ def change_author_id(api, answer, ref, user_id):
         return author
     parents = answer.get("parents")
     need(
-        isinstance(parents, list) and all(isinstance(parent, dict) for parent in parents),
+        isinstance(parents, list)
+        and all(
+            has_type(parent, {"sha": str}) and SHA_PATTERN.fullmatch(parent["sha"])
+            for parent in parents
+        ),
         "Malformed list of a commit's parents.",
     )
     if len(parents) < 2:
@@ -248,17 +277,23 @@ def change_author_id(api, answer, ref, user_id):
     openers = {author_id(pull, "!") for pull in pulls if pull["merge_commit_sha"] == sha}
     if openers:
         return openers.pop() if len(openers) == 1 else None
-    # GitHub lists no pull request for many old merges, but the message that it wrote for the button names one.
+    # GitHub lists no pull request for many old merges, but the message that it wrote for the button names one. Anyone
+    # can write such a message, and the number can be another repository's, so the merge must hold the pull request.
     named_pull = re.match(
         r"Merge pull request #([1-9][0-9]{0,9}) from ", answer["commit"]["message"]
     )
     if not named_pull:
         return author
-    try:
+    parent_shas = [parent["sha"] for parent in parents]
+    with contextlib.suppress(NotPublicOnGitHub):
         pull, _ = api.get(f"/repos/{repository}/pulls/{named_pull[1]}")
-    except NotPublicOnGitHub:
-        return None
-    return author_id(pull, "!")
+        need(
+            has_type(pull, {"head": dict}) and has_type(pull["head"], {"sha": str}),
+            "Malformed pull request.",
+        )
+        if pull["head"]["sha"] in parent_shas[1:]:
+            return author_id(pull, "!")
+    return author_of_merged_commits(api, repository, sha, parent_shas)
 
 
 def user_id_of(api, login):
