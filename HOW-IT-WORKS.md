@@ -200,6 +200,8 @@ fixlog today --date 2026-12-16
 
 Both work without a network connection. `check` tells you that the files fit together, not that they are genuine or that the repositories are still public. Only a sync asks GitHub again.
 
+**After you change a setting in `fixlog.json`,** run `fixlog sync` first. `build` and `check` still go by what the last sync found. Until the next one, the README can show too many fixes, too few, or old titles, and `check` may not notice. Only `months` and `layout` need no sync.
+
 ## What a run on GitHub does
 
 1. It checks that it has the newest commit of your log's default branch.

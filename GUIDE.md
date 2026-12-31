@@ -107,7 +107,7 @@ If a bug has no finished fix yet, both show a [label](HOW-IT-WORKS.md#what-each-
 - When `fixlog.json` or the workflow file changes on the default branch
 - When you select **Run workflow** under **Actions → FixLog**
 
-**To change the time,** edit the `cron` line, where `'0 20 * * *'` means 20:00. Type your own time zone after `timezone:`, such as `"Europe/Berlin"`. Without a `timezone` line, GitHub reads the time as UTC. A run can start late when GitHub is busy, such as at the start of an hour.
+**To change the time,** edit the `cron` line, where `'0 20 * * *'` means 20:00. Type your own time zone after `timezone:`, such as `"Europe/Berlin"`. Without a `timezone` line, GitHub reads the time as UTC. When GitHub is busy, such as at the start of an hour, a run can start hours late, and GitHub may skip one. You lose no fix by that, because the next run finds it too.
 
 ### Settings in `fixlog.json`
 
@@ -132,6 +132,8 @@ With the workflow file from the [README](README.md#start-your-own-log), you can 
 
 If a setting is in both files, the two values have to be the same. Otherwise FixLog stops and names the setting.
 
+GitHub uses a new value with the next run. On your computer, [run `fixlog sync`](HOW-IT-WORKS.md#fixlog-build-and-fixlog-check) after a change.
+
 ## Use it from the command line
 
 Your log updates without this. You need the command to link a test and to look through suggestions. It is also the easiest way to add a fix.
@@ -141,7 +143,7 @@ Your log updates without this. You need the command to link a test and to look t
 ```sh
 python3 -m venv "$HOME/.venvs/fixlog"
 . "$HOME/.venvs/fixlog/bin/activate"
-python -m pip install 'git+https://github.com/jguida941/FixLog.git@f99d054f87a9a4de11138cf3eb02a89db5283645'
+python -m pip install 'git+https://github.com/jguida941/FixLog.git@fcbbbf731e20694fadbc3a19e4c7a0226a3d11a0'
 ```
 
 This is the version that the workflow in the [README](README.md#start-your-own-log) names. Update both together.
@@ -367,7 +369,7 @@ jobs:
     concurrency: fixlog-public-history
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - uses: jguida941/FixLog@f99d054f87a9a4de11138cf3eb02a89db5283645
+      - uses: jguida941/FixLog@fcbbbf731e20694fadbc3a19e4c7a0226a3d11a0
         with:
           commit: true
 ```
