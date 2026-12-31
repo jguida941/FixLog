@@ -63,6 +63,6 @@ The workflow runs daily and whenever you change `fixlog.json` or the workflow fi
 - [Link a specific implementation or regression test](GUIDE.md#link-a-test-or-a-commit)
 - [Run Fixlog from the command line](GUIDE.md#use-it-from-the-command-line)
 - [Add workflow steps before or after Fixlog](GUIDE.md#add-your-own-steps)
-- [Contributing](.github/CONTRIBUTING.md) — get maintainer approval on the issue before starting a patch.
+- [Contributing](.github/CONTRIBUTING.md)
 
 Fixlog is written in Python and needs nothing but its standard library. [MIT license](LICENSE).
