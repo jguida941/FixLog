@@ -36,6 +36,7 @@ PARTIAL_LINK = re.compile(
     rf"\s+#{ISSUE_NUMBER_PATTERN}\b",
     re.IGNORECASE,
 )
+PULL_URL = re.compile(r"https://github\.com/[^/\s]+/[^/\s]+/pull/[1-9][0-9]*")
 PARTIAL_REPORT = re.compile(
     r"\b(?:partial (?:fix|coverage|verification)|(?:partly|partially) (?:fixed|resolved|verified)|"
     r"not (?:fully )?(?:fixed|resolved)|pending verification|still fails)\b",
@@ -259,7 +260,8 @@ def read_closing_pull_url(api, issue, closing_event):
         return None
     is_pull = closer["__typename"] == "PullRequest"
     need(
-        closer["__typename"] and (not is_pull or has_type(closer, {"url": str}) and closer["url"]),
+        closer["__typename"]
+        and (not is_pull or has_type(closer, {"url": str}) and PULL_URL.fullmatch(closer["url"])),
         "Malformed record of an issue's closing; history was not replaced.",
     )
     return closer["url"].lower() if is_pull else None
