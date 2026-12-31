@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -142,6 +143,52 @@ class OwnerRepositories(unittest.TestCase):
         self.cli("sync")
         self.assertEqual(sorted(self.credited_changes()), ["octo/compass#4", "octo/lamp#5"])
 
+    def test_a_commit_that_says_it_fixes_only_a_part_is_not_counted(self):
+        self.github.add_issue("octo/lamp", 7, by="friend")
+        self.github.add_commit("octo/lamp", "octo", "Partly Fixes #7")
+        self.assertEqual(self.github.issues["octo/lamp", 7]["state"], "closed")
+        self.cli("sync")
+        self.assertNotIn("octo/lamp#7", self.credited_changes())
+
+    def test_a_login_that_someone_else_has_now_stops_the_sync_and_keeps_the_log(self):
+        self.cli("sync")
+        before = self.outputs()
+        # The issues and changes share this account, so everything that a search finds is by the new owner of the login.
+        self.github.accounts["octo"]["id"] = self.github.new_id()
+        self.assertIn("now identifies a different account", self.cli("sync", rc=2))
+        self.assertEqual(self.outputs(), before)
+
+    def test_a_login_that_changes_hands_during_a_sync_stops_it_and_keeps_the_log(self):
+        self.cli("sync")
+        before, original_get = self.outputs(), self.github.get
+        new_owner = {**self.github.accounts["octo"], "id": self.github.new_id()}
+
+        def hand_over_after_the_first_look(path):
+            answer = original_get(path)
+            if path == "/users/octo":
+                self.github.accounts["octo"] = new_owner
+            return answer
+
+        with patch.object(self.github, "get", side_effect=hand_over_after_the_first_look):
+            self.assertIn("Profile changed during synchronization", self.cli("sync", rc=2))
+        self.assertEqual(self.outputs(), before)
+
+    def test_fixes_of_the_same_day_are_listed_by_their_number(self):
+        for number in (9, 10):
+            self.github.add_issue("octo/lamp", number, by="friend")
+            self.github.add_commit("octo/lamp", "octo", f"Fixes #{number}")
+        self.cli("sync")
+        table = self.outputs()[1].decode().split("<details>")[0]
+        self.assertEqual(re.findall(r"octo/lamp/issues/(\d+)", table), ["5", "9", "10"])
+
+    def test_a_test_is_linked_to_the_fix_of_its_own_entry(self):
+        self.cli("sync")
+        self.cli("add", "octo/compass#4", "--title", "The needle pointed south")
+        self.cli("add", "octo/lamp#5", "--test", "tests/test_lamp.py")
+        settings = json.loads((self.root / "fixlog.json").read_text())
+        (lamp_entry,) = [entry for entry in settings["entries"] if entry["issue"] == "octo/lamp#5"]
+        self.assertEqual(lamp_entry["test_source"]["change"], "octo/lamp!6")
+
     def test_a_malformed_commit_author_stops_the_sync_and_keeps_the_saved_fix(self):
         self.github.add_issue("octo/compass", 7, by="friend")
         sha = self.github.add_commit("octo/compass", "octo", "Fixes #7")
@@ -261,6 +308,16 @@ class OwnerRepositories(unittest.TestCase):
         self.track("octo/*", bug_labels=[label])
         self.cli("sync")
         self.assertIn(rb"issue label: \[bug\](https://example.com).", self.outputs()[1])
+
+    def test_the_uncurated_discoveries_stay_listed_when_since_moves_past_them(self):
+        reported_issue, closing_commit = "octo/compass#7", f"octo/compass@{self.closing_sha}"
+        self.github.add_issue("octo/compass", 7, by="octo")
+        self.cli("sync")
+        found = {reported_issue, closing_commit}
+        self.assertLessEqual(found, set(self.records()["candidates"]))
+        self.track("octo/*", since="2026-02-01")
+        self.cli("sync")
+        self.assertLessEqual(found, set(self.records()["candidates"]))
 
     def test_a_counted_fix_stays_when_since_moves_past_it(self):
         self.track("octo/*", since="2026-01-05")

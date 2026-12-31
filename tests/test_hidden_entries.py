@@ -137,20 +137,24 @@ class HiddenEntries(unittest.TestCase):
         self.show_again(LAMP_ISSUE)
         self.assertIn("Repository identity changed", self.cli("sync", rc=2))
 
-    def hide_the_pull_so_that_its_merge_commit_takes_over(self):
-        """Hide only the pull request of a fix. Returns its merge commit, which counts as the fix now."""
+    def hide_the_pull_so_that_a_newer_fix_takes_over(self):
+        """Hide only the pull request of a fix, and fix the issue again. Returns the commit that counts now."""
         self.hide(LAMP_PULL)
-        merge_commit = f"octo/lamp@{self.github.pulls['octo/lamp', 6]['merge_commit_sha']}"
-        self.assertEqual(self.credited_changes(), {ISSUE: self.fix, LAMP_ISSUE: merge_commit})
-        return merge_commit
+        self.assertEqual(self.credited_changes(), {ISSUE: self.fix})
+        self.github.reopen_issue("octo/lamp", 5, by="friend", at="2026-01-11T12:00:00Z")
+        sha = self.github.add_commit("octo/lamp", "octo", "Fixes #5", at="2026-01-12T12:00:00Z")
+        newer_fix = f"octo/lamp@{sha}"
+        self.cli("sync")
+        self.assertEqual(self.credited_changes(), {ISSUE: self.fix, LAMP_ISSUE: newer_fix})
+        return newer_fix
 
     def test_a_fix_that_took_the_place_of_a_hidden_one_stays(self):
         self.cli("sync")
-        merge_commit = self.hide_the_pull_so_that_its_merge_commit_takes_over()
+        newer_fix = self.hide_the_pull_so_that_a_newer_fix_takes_over()
         self.change_settings(since="2026-02-01")
         for _ in range(3):
             self.cli("sync")
-            self.assertEqual(self.credited_changes(), {ISSUE: self.fix, LAMP_ISSUE: merge_commit})
+            self.assertEqual(self.credited_changes(), {ISSUE: self.fix, LAMP_ISSUE: newer_fix})
 
     def test_a_newer_fix_stays_without_a_token_if_an_older_one_is_shown_again(self):
         """Only GitHub's answer to a request with a token named the newer pull request as what closed the issue."""
@@ -176,17 +180,19 @@ class HiddenEntries(unittest.TestCase):
         self.cli("sync")
         self.assertEqual(self.credited_changes().get("octo/compass#7"), second_pull)
 
-    def test_nothing_is_saved_again_after_a_merge_commit_took_over(self):
+    def test_nothing_is_saved_again_after_a_newer_fix_took_over(self):
         with patch("fixlog.cli.utc_today", return_value="2026-03-02"):
             self.cli("sync")
-            self.hide_the_pull_so_that_its_merge_commit_takes_over()
+            self.hide_the_pull_so_that_a_newer_fix_takes_over()
         saved = self.outputs()
         for later_day in ("2026-03-03", "2026-03-04"):
             with patch("fixlog.cli.utc_today", return_value=later_day):
                 self.cli("sync", "--changes-only")
             self.assertEqual(self.outputs(), saved)
 
-    def test_a_pull_and_its_merge_commit_come_back_each_on_its_own(self):
+    def test_a_fix_comes_back_once_its_pull_request_is_shown_again(self):
+        """Hiding the pull request covers its merge commit. Hiding the commit too changes nothing."""
+        merge_commit = f"octo/lamp@{self.github.pulls['octo/lamp', 6]['merge_commit_sha']}"
         for token in ("token", None):
             for shown_again in ("pull", "commit", "both", "neither"):
                 for syncs_before_the_commit_is_hidden in (0, 2):
@@ -196,7 +202,8 @@ class HiddenEntries(unittest.TestCase):
                         self.setUp()
                         self.track("octo/*")
                         self.cli("sync")
-                        merge_commit = self.hide_the_pull_so_that_its_merge_commit_takes_over()
+                        self.hide(LAMP_PULL)
+                        self.assertEqual(self.credited_changes(), {ISSUE: self.fix})
                         self.change_settings(since="2026-02-01")
                         self.github.token = token
                         for _ in range(syncs_before_the_commit_is_hidden):
@@ -207,7 +214,7 @@ class HiddenEntries(unittest.TestCase):
                         self.cli("check")
                         refs, credited = {
                             "pull": ([LAMP_PULL], LAMP_PULL),
-                            "commit": ([merge_commit], merge_commit),
+                            "commit": ([merge_commit], None),
                             "both": ([LAMP_PULL, merge_commit], LAMP_PULL),
                             "neither": ([], None),
                         }[shown_again]
@@ -264,9 +271,9 @@ class HiddenEntries(unittest.TestCase):
         self.assertEqual(self.outputs(), before)
 
     def test_a_hidden_fix_stays_if_only_one_answer_says_that_its_repository_is_gone(self):
-        """A sync asks about the repository twice while another fix from it is still shown. It stops if only the second
-        answer says that the repository is gone."""
-        for wrong_answer, rc in ((1, 0), (2, 2)):
+        """A sync asks for the repository by its name twice while another fix from it is still shown, and stops if only
+        one answer says that it is gone. No other fix may leave the log either."""
+        for wrong_answer in (1, 2):
             with self.subTest(wrong_answer=wrong_answer):
                 self.setUp()
                 self.github.add_issue("octo/compass", 9, by="friend")
@@ -286,10 +293,10 @@ class HiddenEntries(unittest.TestCase):
                     return answer(path)
 
                 with patch.object(self.github, "get", get):
-                    self.cli("sync", rc=rc)
+                    self.cli("sync", rc=2)
                 self.show_again(ISSUE)
                 self.cli("sync")
-                self.assertEqual(self.credited_changes().get(ISSUE), before[ISSUE])
+                self.assertEqual(self.credited_changes(), before)
 
     def test_a_hidden_fix_stays_if_only_another_repository_turns_private(self):
         self.cli("sync")
@@ -322,6 +329,16 @@ class HiddenEntries(unittest.TestCase):
         self.make_compass_again()
         self.show_again(ISSUE)
         self.assertIn("Repository identity changed", self.cli("sync", rc=2))
+
+    def test_the_readme_leaves_it_out_already_before_a_sync(self):
+        self.cli("sync")
+        for hidden in (ISSUE, self.fix, LAMP_ISSUE, LAMP_PULL):
+            with self.subTest(hidden=hidden):
+                self.cli("exclude", hidden)
+                self.cli("build")
+                self.assertEqual(self.credited_changes().keys(), {ISSUE, LAMP_ISSUE})
+                self.assertIn(b"**1 recorded fix**", self.outputs()[1])
+                self.cli("exclude", hidden, "--undo")
 
     def test_the_log_shows_nothing_of_it(self):
         self.track("octo/*", issue_titles=True)

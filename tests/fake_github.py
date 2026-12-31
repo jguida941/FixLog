@@ -47,6 +47,33 @@ class FakeGitHub:
             private=not public, visibility="public" if public else "private"
         )
 
+    def rename_repository(self, old_name, new_name):
+        """GitHub keeps the ID of a renamed repository and everything in it. This GitHub then knows no old name."""
+        by_repository = (
+            self.issues,
+            self.pulls,
+            self.commits,
+            self.commits_off_main,
+            self.commits_of_pulls,
+            self.commits_brought_in,
+            self.commits_in_pulls,
+        )
+        for artifacts in by_repository:
+            for key in [key for key in artifacts if key[0] == new_name]:
+                del artifacts[key]  # From a deleted repository that had this name before.
+            for name, ident in [key for key in artifacts if key[0] == old_name]:
+                artifacts[new_name, ident] = artifacts.pop((name, ident))
+        self.repositories[new_name] = self.repositories.pop(old_name)
+        self.repositories[new_name]["full_name"] = new_name
+        for artifacts in (self.issues, self.pulls, self.commits, self.closing_records):
+            for key, artifact in artifacts.items():
+                text = json.dumps(artifact).replace(f"/{old_name}/", f"/{new_name}/")
+                artifacts[key] = json.loads(text)
+        for (name, _), commit in self.commits.items():
+            commit["repository"]["full_name"] = name
+        for (name, _), pull in self.pulls.items():
+            pull["base"]["repo"] = self.repositories[name]
+
     def add_issue(self, repository, number, *, by, labels=("bug",), at="2026-01-01T12:00:00Z"):
         self.issues[repository, number] = {
             "number": number,
@@ -271,9 +298,12 @@ class FakeGitHub:
         if collection == "users" and names[0] in self.accounts:
             return self.accounts[names[0]]
         repository_name, below_repository = "/".join(names[:2]), names[2:]
+        if collection == "repositories":
+            named_by_id = {str(facts["id"]): name for name, facts in self.repositories.items()}
+            repository_name, below_repository = named_by_id.get(names[0]), names[1:]
         repository = self.repositories.get(repository_name)
         if (
-            collection != "repos"
+            collection not in ("repos", "repositories")
             or repository is None
             or repository["private"]
             and not self.token_reads_private

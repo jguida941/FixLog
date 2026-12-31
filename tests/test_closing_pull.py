@@ -102,6 +102,28 @@ class ClosingPull(FixesInCompass):
         self.cli("sync")
         self.assertEqual(self.credited_changes(), {f"{COMPASS}#4": f"{COMPASS}!9"})
 
+    def test_a_commit_does_not_count_if_github_names_no_commit(self):
+        # friend's pull request closed the issue. Later octo pushed a commit and opened a pull request that name it too.
+        self.merge_fix(9, by="friend")
+        self.github.add_commit(COMPASS, "octo", "Fixes #4", at="2026-01-11T12:00:00Z")
+        self.github.add_pull(COMPASS, 10, by="octo", body="Fixes #4")
+        self.cli("sync")
+        self.assertEqual(self.github.requested_closings, [f"{COMPASS}/issues/4"])
+        self.assertEqual(self.credited_changes(), {})
+
+    def test_two_pull_requests_with_the_same_merge_commit_leave_the_credit_to_the_commit(self):
+        self.merge_fix(9, message="Fixes #4")
+        merge_sha = self.github.pulls[COMPASS, 9]["merge_commit_sha"]
+        self.cli("sync")
+        self.assertEqual(self.credited_changes(), {f"{COMPASS}#4": f"{COMPASS}!9"})
+        self.github.pulls[COMPASS, 10] = {
+            **self.github.pulls[COMPASS, 9],
+            "number": 10,
+            "html_url": f"https://github.com/{COMPASS}/pull/10",
+        }
+        self.cli("sync")
+        self.assertEqual(self.credited_changes(), {f"{COMPASS}#4": f"{COMPASS}@{merge_sha}"})
+
     def test_upper_case_letters_in_githubs_addresses_make_no_difference(self):
         self.merge_fix()
         self.closing_record().update(
@@ -128,6 +150,19 @@ class ClosingPull(FixesInCompass):
             event["actor"] = self.github.accounts["friend"]
         self.cli("sync")
         self.assertEqual(self.credited_changes(), {f"{COMPASS}#4": f"{COMPASS}!9"})
+
+    def test_the_users_own_fix_replaces_the_automatic_one_already_before_a_sync(self):
+        self.merge_fix()
+        other_fix = (
+            f"{COMPASS}@{self.github.add_commit(COMPASS, 'octo', 'The needle points north')}"
+        )
+        self.cli("add", other_fix, "--title", "The needle", "--full", other_fix)
+        self.cli("sync")
+        self.assertIn("[PR #9]", self.outputs()[1].decode())
+        self.cli("add", f"{COMPASS}#4", "--title", "The compass", "--full", other_fix)
+        self.cli("build")
+        self.assertEqual(self.credited_changes(), {f"{COMPASS}#4": f"{COMPASS}!9"})
+        self.assertNotIn("[PR #9]", self.outputs()[1].decode())
 
     def test_another_answer_from_github_leaves_a_suggestion(self):
         for name, closer in (

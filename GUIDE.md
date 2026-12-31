@@ -143,10 +143,10 @@ Your log updates without this. You need the command to link a test and to look t
 ```sh
 python3 -m venv "$HOME/.venvs/fixlog"
 . "$HOME/.venvs/fixlog/bin/activate"
-python -m pip install 'git+https://github.com/jguida941/fixlog.git@8157da3a1e12b3db605afef79b7155e739f280ea'
+python -m pip install --force-reinstall 'git+https://github.com/jguida941/fixlog.git@81eff339dcfda32d81e100a915799702521da448'
 ```
 
-This is the version that the workflow in the [README](README.md#start-your-own-log) names. Update both together.
+This is the version that the workflow in the [README](README.md#start-your-own-log) names. Update both together: change the version in the workflow, and run the last line again with the new version. Without `--force-reinstall`, `pip` can keep the old one.
 
 **2. Get your log.** Wait for its first run on GitHub, clone the repository and run the commands in that folder. The records hold the settings of the last run, so your computer uses the same ones.
 
@@ -218,7 +218,7 @@ fixlog exclude 'example/project#42' --undo
 At the next sync, Fixlog looks at a hidden fix again and shows it if it still counts, even if it is older than [`since`](#change-a-setting).
 
 - **Without the command:** you can do this on GitHub's website too. Add the ID to `exclude` in [`fixlog.json`](#edit-fixlogjson-by-hand). If your log has no such file, create it with this one line: `{"version": 1, "entries": [], "exclude": ["example/project#42"]}`
-- **Hide the issue, not only its pull request or commit.** Otherwise the entry can come back at the next sync, with the other one as the fix.
+- **Hide the issue, not only its commit.** Otherwise the entry can come back at the next sync, with its pull request as the fix. Hiding only the pull request covers the commit that it was merged as too, but the issue can still count for another change of yours.
 - **A suggestion of `fixlog review`:** you can hide it in the same way. In `fixlog review --all`, an issue, its pull request and its commits each have a line of their own, so hide each one.
 - **A change that an entry of yours links:** first hide that entry, or take the link out of `fixlog.json`.
 
@@ -331,9 +331,10 @@ If all of this is true, someone probably closed the issue by hand. GitHub then d
 | `fixlog.json has changes that aren't committed` | A step before Fixlog changed that file. Let the step [commit and push it](#add-your-own-steps) first. |
 | `Stale refresh` or `moved during synchronization` | Something was pushed to your log or to one of your projects during the run. Select **Run workflow** on the default branch to start a new run. Don't rerun the old one. |
 | `Search incomplete or at the API result cap` | Run it once more. If the message stays, there is too much to look through at once: set [`since`](#change-a-setting), or move it to a later day. Fixlog then doesn't look for older fixes. |
-| `is malformed or incomplete` or a sentence that starts with `Malformed` | GitHub's answer was cut short, or it isn't what Fixlog expects. Run it again later. |
+| `is malformed or incomplete`, `contradict each other` or a sentence that starts with `Malformed` | GitHub's answer was cut short, or it isn't what Fixlog expects. Run it again later. |
 | `request limit is used up`, `GitHub returned HTTP 503` or `GitHub returned an error` | Try again later. On your computer, a [token](HOW-IT-WORKS.md#authentication-and-rate-limits) gives you a higher limit. If every run stops with the first message, there is too much to read in one run: set [`since`](#change-a-setting) to a later day, or name fewer repositories. Fixes that are already in your log are read again in every run, whatever `since` says. |
-| `isn't public under this name any more` | Use the repository's new name in your settings and entries. If it is gone or private, take it out of both. |
+| `isn't public under this name any more` | Use the repository's new name in your settings and entries. Its fixes stay in your log. If it is gone or private, take it out of both. |
+| `has a new name` | Use the new name in your own entries and `exclude` lines. If the repository moved to another account, add its new name to [`repositories`](#change-a-setting) too. If you don't want its fixes any more, take it out again after one run. |
 | `Profile user changed` | This log was made for another GitHub login. Set [`user`](#change-a-setting) back, or start a new log for the new one. If you renamed your account, only a new log works. |
 | `Repository identity changed` | A repository was deleted and made again under the same name. Take it out of [`repositories`](#change-a-setting), and your own entries and `exclude` lines for it out of `fixlog.json`. Let Fixlog run once, then put back what still applies to the new repository. With `your-login/*`, name your other repositories for that one run. |
 | `Another writer may be running` | See [After an interrupted command](#after-an-interrupted-command). |
@@ -381,7 +382,7 @@ jobs:
     concurrency: fixlog-public-history
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - uses: jguida941/fixlog@8157da3a1e12b3db605afef79b7155e739f280ea
+      - uses: jguida941/fixlog@81eff339dcfda32d81e100a915799702521da448
         with:
           commit: true
 ```

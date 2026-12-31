@@ -188,24 +188,42 @@ class GitHub:
         return answer["data"]
 
 
-def public_repository(api, repository):
+UNCLEAR_REPOSITORY = "Public repository identity or visibility could not be confirmed."
+CHANGED_REPOSITORY = "Repository identity changed; review before replacing history."
+
+
+def read_public_repository(api, path):
     """GitHub's own private and visibility fields decide, also when a token could read more."""
-    answer, _ = api.get("/repos/" + repository)
+    answer, _ = api.get(path)
     if isinstance(answer, dict) and answer.get("private") is True:
-        raise NotPublicOnGitHub(f"{repository} is private.")
+        raise NotPublicOnGitHub(f"GitHub says that the repository at {path} is private.")
     need(
         isinstance(answer, dict)
         and answer.get("private") is False
         and answer.get("visibility") == "public"
-        and str(answer.get("full_name")).lower() == repository
+        and is_repository_name(str(answer.get("full_name")).lower())
         and type(answer.get("id")) is int
         and answer["id"] > 0
         and type(answer.get("fork")) is bool
         and isinstance(answer.get("default_branch"), str)
         and bool(answer["default_branch"]),
-        "Public repository identity or visibility could not be confirmed.",
+        UNCLEAR_REPOSITORY,
     )
     return answer
+
+
+def public_repository(api, repository):
+    """GitHub's record of the public repository that has this name."""
+    repository_facts = read_public_repository(api, "/repos/" + repository)
+    need(repository_facts["full_name"].lower() == repository, UNCLEAR_REPOSITORY)
+    return repository_facts
+
+
+def public_repository_or_none(api, repository):
+    try:
+        return public_repository(api, repository)
+    except NotPublicOnGitHub:
+        return None
 
 
 def author_id(answer, kind):
@@ -276,6 +294,36 @@ def pulls_merged_as(api, repository, sha):
         # A commit can also be in a pull request of another repository, such as a fork.
         and pull["html_url"].lower() == github_url(f"{repository}!{pull['number']}")
     ]
+
+
+def with_merge_commits(api, hidden_refs, changes):
+    """The hidden refs and, for each hidden pull request, the commit that it was merged as.
+
+    GitHub can name either of the two as what closed an issue, and hiding the pull request means both. The commit can
+    matter only if it is one of the changes, so this reads no pull request of a repository without a commit in them.
+    """
+    repositories = {ref_parts(ref)[0] for ref in changes if ref_parts(ref)[1] == "@"}
+    merge_commits = set()
+    for hidden_ref in sorted(hidden_refs):
+        repository, kind, number = ref_parts(hidden_ref)
+        if kind != "!" or repository not in repositories:
+            continue
+        try:
+            pull, _ = api.get(f"/repos/{repository}/pulls/{number}")
+        except NotPublicOnGitHub:
+            continue  # Such as the number of an issue. Nothing was merged under it.
+        need(
+            has_type(pull, {"html_url": str, "merged": bool, "merge_commit_sha": (str, None)})
+            and pull["html_url"].lower() == github_url(hidden_ref),
+            "Malformed answer about a hidden pull request.",
+        )
+        if pull["merged"]:
+            merge_sha = pull["merge_commit_sha"]
+            need(
+                merge_sha and SHA_PATTERN.fullmatch(merge_sha), "Merged PR lacks a valid revision."
+            )
+            merge_commits.add(f"{repository}@{merge_sha}")
+    return hidden_refs | merge_commits
 
 
 def change_author_id(api, answer, ref, user_id):
@@ -661,14 +709,6 @@ def pull_request_facts(api, answer, repository, number, repository_facts, defaul
     )
 
 
-def is_public(api, repository):
-    try:
-        public_repository(api, repository)
-    except NotPublicOnGitHub:
-        return False
-    return True
-
-
 def named_repository_facts(api, repository):
     """GitHub's record of a repository named in the settings or an entry, or an error that says what to do."""
     try:
@@ -679,6 +719,151 @@ def named_repository_facts(api, repository):
             "settings and entries. If it is gone or private, remove it and its entries. "
             "Nothing was changed."
         ) from None
+
+
+def search_sources(api, config, user_id):
+    """Search GitHub for the user's issues, pull requests and commits.
+
+    Returns the refs that were found, and the links to check: for each issue the changes that mention it, each with
+    whether it is named as what closes the issue.
+    """
+    found_refs, possible_links = set(), defaultdict(dict)
+    since = config.get("since")
+    for source in sorted(config["repositories"]):
+        for kind in "#!" if wildcard_owner(source) else "#!@":
+            for ref, texts in search(api, source, config["user"], user_id, kind, since).items():
+                found_refs.add(ref)
+                for text in texts:
+                    for issue, says_it_closes in mentioned_issues(ref, text).items():
+                        changes = possible_links[issue]
+                        changes[ref] = says_it_closes or changes.get(ref, False)
+        if wildcard_owner(source):
+            for issue, commit in commits_that_closed_bugs(
+                api, source, user_id, bug_labels(config), since
+            ):
+                found_refs.add(commit)
+                possible_links[issue][commit] = True
+    return found_refs, possible_links
+
+
+def saved_repository(api, repository, saved_id):
+    """GitHub's record of a repository in the saved records, under the name it has now, or None if it isn't public.
+
+    An old name gives Fixlog no public record, and neither does the name of a private repository. The ID tells the two
+    apart, because a repository keeps it when it gets a new name.
+    """
+    facts_by_name = public_repository_or_none(api, repository)
+    if facts_by_name and facts_by_name["id"] == saved_id:
+        return facts_by_name
+    try:
+        facts_by_id = read_public_repository(api, f"/repositories/{saved_id}")
+    except NotPublicOnGitHub:
+        return facts_by_name
+    need(
+        facts_by_id["id"] == saved_id and facts_by_id["full_name"].lower() != repository,
+        f"GitHub's answers about {repository} contradict each other. Nothing was changed. Try again later.",
+    )
+    return facts_by_id
+
+
+def need_new_name_in_settings(config, saved_records, repository, new_name):
+    """Stop if a fix would leave the log, or come out of hiding, because the settings use only the old name."""
+    refs = set(config["exclude"]).union(*map(entry_refs, config["entries"]))
+    sources = config["repositories"]
+    if is_tracked(repository, sources) and not is_tracked(new_name, sources):
+        refs.update(saved_records.get("auto", {}))
+    need(
+        all(ref_parts(ref)[0] != repository for ref in refs),
+        f'{repository} has a new name: {new_name}. Use the new name in your "repositories" and "exclude" settings '
+        "and in your entries. Nothing was changed.",
+    )
+
+
+def with_new_names(saved_records, new_names):
+    """The saved records as they would be if each repository had always had its new name."""
+
+    def new_ref(ref):
+        repository, kind, number_or_sha = ref_parts(ref)
+        return f"{new_names.get(repository, repository)}{kind}{number_or_sha}"
+
+    def new_credit(credit):
+        return {**credit, "ref": new_ref(credit["ref"])}
+
+    repositories, items, credits, hidden_credits = (
+        saved_records.get(name, {}) for name in ("repos", "items", "auto", "hidden_credits")
+    )
+    return {
+        **saved_records,
+        "repos": {new_names.get(name, name): facts for name, facts in repositories.items()},
+        "items": {new_ref(ref): facts for ref, facts in items.items()},
+        "candidates": [new_ref(ref) for ref in saved_records.get("candidates", [])],
+        "auto": {new_ref(issue): new_credit(credit) for issue, credit in credits.items()},
+        "hidden_credits": {
+            new_ref(issue): [new_credit(credit) for credit in credits_of_issue]
+            for issue, credits_of_issue in hidden_credits.items()
+        },
+    }
+
+
+def follow_new_names(api, config, saved_records, named_repositories):
+    """The saved records under the names that their repositories have now, and what GitHub says about each of these.
+
+    A repository that the settings or a visible entry name keeps that name, because the sync has just read it.
+    """
+    new_names, facts_by_name = {}, {}
+    for repository, saved_facts in sorted(saved_records.get("repos", {}).items()):
+        name, repository_facts = repository, None
+        if repository not in named_repositories:
+            repository_facts = saved_repository(api, repository, saved_facts["id"])
+        if repository_facts and repository_facts["full_name"].lower() != repository:
+            name = new_names[repository] = repository_facts["full_name"].lower()
+            need_new_name_in_settings(config, saved_records, repository, name)
+        if is_tracked(name, config["repositories"]):
+            need(name not in facts_by_name, CHANGED_REPOSITORY)  # Two repositories for one name.
+        facts_by_name[name] = repository_facts
+    return with_new_names(saved_records, new_names), facts_by_name
+
+
+def credits_in_records(saved_records):
+    """Pairs of an issue and a credit that an earlier sync gave it.
+
+    An issue can have several: those that were hidden before, and as the last one the credit that counted until now.
+    """
+    saved_credits = [
+        (issue, credit)
+        for issue, credits_of_issue in saved_records.get("hidden_credits", {}).items()
+        for credit in credits_of_issue
+    ]
+    return saved_credits + list(saved_records.get("auto", {}).items())
+
+
+def split_saved_credits(saved_credits, hidden_refs):
+    """The saved credits to check again, and those that only wait because the settings hide them."""
+    credits_to_check, hidden_credits = [], defaultdict(list)
+    for issue, credit in saved_credits:
+        if issue in hidden_refs or credit["ref"] in hidden_refs:
+            hidden_credits[issue].append({name: credit[name] for name in credit.keys() - {"title"}})
+        else:
+            credits_to_check.append((issue, credit))
+    return credits_to_check, hidden_credits
+
+
+def need_unchanged_repositories(api, facts_by_repository, default_tips):
+    """Ask again for each repository, and for each tip that this sync used: if one changed meanwhile, facts may not fit."""
+    for repository, first_facts in facts_by_repository.items():
+        current_facts = public_repository(api, repository)
+        if repository in default_tips:
+            need(
+                default_branch_tip(api, repository, current_facts) == default_tips[repository],
+                "Default branch moved during synchronization; retry.",
+            )
+        need(
+            all(
+                current_facts[name] == first_facts[name]
+                for name in ("id", "fork", "default_branch")
+            ),
+            "Public repository identity or default branch changed during synchronization.",
+        )
 
 
 def collect(api, config, previous=None):
@@ -704,50 +889,31 @@ def collect(api, config, previous=None):
         repository: named_repository_facts(api, repository)
         for repository in sorted(named_repositories)
     }
-    found_refs = set()
-    possible_links = defaultdict(
-        dict
-    )  # For each issue, the changes to look at and whether they are named as closing it.
-    for source in sorted(sources):
-        for kind in "#!" if wildcard_owner(source) else "#!@":
-            for ref, texts in search(api, source, user, user_id, kind, config.get("since")).items():
-                found_refs.add(ref)
-                for text in texts:
-                    for issue, says_it_closes in mentioned_issues(ref, text).items():
-                        possible_links[issue][ref] = says_it_closes or possible_links[issue].get(
-                            ref, False
-                        )
-        if wildcard_owner(source):
-            for issue, commit in commits_that_closed_bugs(
-                api, source, user_id, bug_labels(config), config.get("since")
-            ):
-                found_refs.add(commit)
-                possible_links[issue][commit] = True
-    # Earlier credit is a reason to look again, not permission to keep it. A hidden one waits until it is shown again.
-    earlier_credits = [
-        (issue, credit)
-        for issue, credits_of_issue in previous.get("hidden_credits", {}).items()
-        for credit in credits_of_issue
-    ]
-    earlier_credits.extend(previous.get("auto", {}).items())
-    previous_credits, hidden_credits = {}, defaultdict(list)
-    for issue, credit in earlier_credits:
-        if issue in excluded_refs or credit["ref"] in excluded_refs:
-            hidden_credits[issue].append({name: credit[name] for name in credit.keys() - {"title"}})
-            continue
-        previous_credits[issue] = credit
+    found_refs, possible_links = search_sources(api, config, user_id)
+    previous, saved_repositories = follow_new_names(api, config, previous, named_repositories)
+    # An earlier credit is a reason to look again, not permission to keep it.
+    saved_credits = credits_in_records(previous)
+    changes_to_check = {ref for changes in possible_links.values() for ref in changes}
+    changes_to_check.update(credit["ref"] for _, credit in saved_credits)
+    hidden_refs = with_merge_commits(api, excluded_refs, changes_to_check)
+    credits_to_check, hidden_credits = split_saved_credits(saved_credits, hidden_refs)
+    for issue, credit in credits_to_check:
+        changes = possible_links.setdefault(issue, {})
         if "comment_id" in credit:
-            possible_links[issue].setdefault(credit["ref"], False)
+            changes.setdefault(credit["ref"], False)
         else:
-            possible_links[issue][credit["ref"]] = True
+            changes[credit["ref"]] = True
+    previous_credits = dict(credits_to_check)  # If an issue has several, the last one wins.
     # Of an owner's repositories, read only those with a link to check. Forks and private ones can't earn credit.
     linked_repositories = {ref_parts(issue)[0] for issue in possible_links}
     for repository in sorted(linked_repositories - named_repositories):
         if is_tracked(repository, sources):
-            with contextlib.suppress(NotPublicOnGitHub):
-                repository_facts = public_repository(api, repository)
-                if not repository_facts["fork"]:
-                    facts_by_repository[repository] = repository_facts
+            if repository in saved_repositories:
+                repository_facts = saved_repositories[repository]
+            else:
+                repository_facts = public_repository_or_none(api, repository)
+            if repository_facts and not repository_facts["fork"]:
+                facts_by_repository[repository] = repository_facts
     snapshot = {
         "version": 1,
         "user": user,
@@ -757,12 +923,14 @@ def collect(api, config, previous=None):
         "candidates": [],
     }
     previous_repositories = previous.get("repos", {})
-    in_hidden_entries = {ref_parts(ref)[0] for ref in refs_in_hidden_entries}
-    hidden_repositories = in_hidden_entries | {ref_parts(ref)[0] for ref in excluded_refs}
+    repositories_in_hidden_entries = {ref_parts(ref)[0] for ref in refs_in_hidden_entries}
+    hidden_repositories = repositories_in_hidden_entries | {
+        ref_parts(ref)[0] for ref in excluded_refs
+    }
     for repository in sorted(hidden_repositories & previous_repositories.keys()):
         if repository in facts_by_repository:
             continue
-        if repository not in in_hidden_entries and not is_public(api, repository):
+        if repository not in repositories_in_hidden_entries and not saved_repositories[repository]:
             # Whatever Fixlog found by itself in a repository leaves the log when it turns private, also if it is hidden.
             for issue in [ref for ref in hidden_credits if ref_parts(ref)[0] == repository]:
                 del hidden_credits[issue]
@@ -774,13 +942,12 @@ def collect(api, config, previous=None):
         need(
             repository not in previous_repositories
             or previous_repositories[repository]["id"] == repository_facts["id"],
-            "Repository identity changed; review before replacing history.",
+            CHANGED_REPOSITORY,
         )
         snapshot["repos"][repository] = {name: repository_facts[name] for name in ("id", "fork")}
-    # Earlier discoveries are historical candidates, not claims of present integration.
-    if (
-        previous.get("user_id") == user_id
-    ):  # Without a recorded account, nothing shows whose discoveries these are.
+    # What an earlier sync found stays a candidate, unless it is hidden now or its repository isn't read any more.
+    # Records without an account don't show whose finds these are.
+    if previous.get("user_id") == user_id:
         found_refs.update(previous.get("candidates", []))
     snapshot["candidates"] = sorted(
         ref for ref in found_refs - excluded_refs if ref_parts(ref)[0] in facts_by_repository
@@ -814,6 +981,7 @@ def collect(api, config, previous=None):
     credits, suggestions = discover_links(
         api,
         config,
+        hidden_refs,
         facts_by_repository,
         user_id,
         previous_credits,
@@ -849,20 +1017,8 @@ def collect(api, config, previous=None):
         snapshot["hidden_credits"] = hidden_credits
     if suggestions:
         snapshot["suggestions"] = suggestions
-    for repository, first_facts in facts_by_repository.items():
-        current_facts = public_repository(api, repository)
-        if repository in default_tips:
-            need(
-                default_branch_tip(api, repository, current_facts) == default_tips[repository],
-                "Default branch moved during synchronization; retry.",
-            )
-            snapshot["repos"][repository]["default_tip"] = default_tips[repository]
-        need(
-            all(
-                current_facts[name] == first_facts[name]
-                for name in ("id", "fork", "default_branch")
-            ),
-            "Public repository identity or default branch changed during synchronization.",
-        )
+    for repository, tip in default_tips.items():
+        snapshot["repos"][repository]["default_tip"] = tip
+    need_unchanged_repositories(api, facts_by_repository, default_tips)
     need(user_id_of(api, user) == user_id, "Profile changed during synchronization; retry.")
     return snapshot

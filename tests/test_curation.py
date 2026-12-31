@@ -202,6 +202,14 @@ class CuratedLog(unittest.TestCase):
         self.cmd("exclude", REPO + "#4")
         self.assertEqual(self.cfg.read_bytes(), by_hand)
 
+    def test_a_hidden_entry_is_not_edited(self):
+        self.cmd("exclude", REPO + "#4")
+        before = self.cfg.read_bytes()
+        self.assertIn(
+            "Restore the excluded subject", self.cmd("add", REPO + "#4", "--title", "A bug", rc=2)
+        )
+        self.assertEqual(self.cfg.read_bytes(), before)
+
     def test_exclusion_only_hides_named_subject_and_is_reversible(self):
         self.cmd(
             "add",

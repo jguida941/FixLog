@@ -113,7 +113,9 @@ Fixlog rechecks visible manual and automatic entries regardless of age. Updating
 
 For fuller coverage of a particular repository, include both patterns in your settings, as in `your-login/*, your-login/tool`.
 
-If a repository tracked only through an account-wide search becomes private or disappears, its automatic entries leave the visible log. Fixlog also drops hidden automatic credits when it detects the repository is unavailable and no hidden manual entry requires its identity. A visible manual entry that references it stops the sync with an explanation. If that manual entry is hidden, the records retain the repository name and ID. [Explicitly named repositories](#what-a-sync-checks) must remain public.
+If a repository gets a new name on GitHub, its automatic entries stay in the log under the new name. An old name gets the same answer as a private repository, so Fixlog then looks the repository up by the ID in your records. The sync stops if the two answers contradict each other. It also stops while a manual entry or an `exclude` line still uses the old name, or if your settings covered the old name but don’t cover the new one.
+
+If a repository tracked only through an account-wide search becomes private or disappears, its automatic entries leave the visible log. Fixlog also drops hidden automatic credits when it detects the repository is unavailable and no hidden manual entry requires its identity. A visible manual entry that references it stops the sync with an explanation. If that manual entry is hidden, the records retain the repository name and ID. [Explicitly named repositories](#what-a-sync-checks) must remain public under the name in your settings.
 
 When GitHub’s [search quota](#authentication-and-rate-limits) runs out, Fixlog reports the limit, waits one minute, and resumes if possible.
 
@@ -239,7 +241,8 @@ The two rules handle uncertainty differently. **Merge attribution** gives no cre
 | --- | --- |
 | Link a full fix (`--full`), link a partial contribution (`--partial`), or hide the entry | Your decision replaces the automatic link. |
 | Add a title, description, or a reference to a **different** change | The automatic link remains eligible to count. |
-| Classify the **same** issue and change with `--reference` | That pair can’t receive automatic credit or appear as a suggestion. A different change can still qualify. |
+| Classify the **same** issue and change with `--reference` | That pair can’t receive automatic credit or appear as a suggestion. For a pull request, this includes the commit that it was merged as. A reference to only that commit leaves the pull request eligible. A different change can still qualify. |
+| Hide only a pull request | It can’t receive automatic credit or appear as a suggestion, and neither can the commit that it was merged as. After a rebase merge, that is only the last commit. A different change can still qualify. |
 
 ### When automatic links expire
 
@@ -337,7 +340,7 @@ For each potential fix and each entry missing a title, Fixlog prints an editable
 
 Fill in the empty title. Suggested links use `--reference` until you explicitly choose `--full`. Review also flags stale test paths. A test link stays valid only while a credited change matches its saved revision. A pull request and its merge commit can share that revision. Fixlog doesn’t run the test.
 
-A suggestion stays in review until you link or hide it, the issue receives a full or partial fix, the [commit-author filter](#if-others-wrote-every-commit) leaves out its fix, the candidate falls outside [`since`](#what-since-leaves-out), or a sync no longer finds the reference. A `--reference` link removes that specific pair from suggestions. References to other changes leave it in place.
+A suggestion stays in review until you link or hide it, the issue receives a full or partial fix, the [commit-author filter](#if-others-wrote-every-commit) leaves out its fix, the candidate falls outside [`since`](#what-since-leaves-out), or a sync no longer finds the reference. A `--reference` link removes that specific pair from suggestions, and for a pull request also the commit that it was merged as. References to other changes leave it in place.
 
 `fixlog review --all` also lists public issues, pull requests, and commits of yours that are neither hidden themselves nor part of a visible entry. [Account-wide discovery](#all-repositories-of-an-account) can omit some results. Previously discovered IDs can persist outside the search window while the repository remains in scope and the IDs aren’t excluded. A listed ID doesn’t establish that the default branch still contains the change.
 
@@ -368,6 +371,7 @@ Both commands work offline. `build` regenerates the README. `check` verifies tha
 | Condition | Response |
 | --- | --- |
 | A named repository isn’t public | Fixlog checks visibility at both the start and end of a sync. It rejects private and internal repositories even if the token can read them. |
+| A repository in your records isn’t public under its saved name | Fixlog looks it up by its ID, [follows a new name](#all-repositories-of-an-account), and stops without saving if GitHub’s answers contradict each other. |
 | A response is malformed, truncated, or missing a page | Stops without saving. |
 | A search returns **1,000 or more** results | Stops because GitHub’s result cap prevents Fixlog from establishing completeness. |
 | An account or repository ID changes, a repository changes fork status or default branch during sync, or a default-branch tip used for comparison moves during sync | Stops without saving. |

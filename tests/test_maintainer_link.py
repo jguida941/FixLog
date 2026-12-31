@@ -541,6 +541,14 @@ class MaintainerLinks(unittest.TestCase):
         self.api.compare.update(status="diverged", merge_base_commit={"sha": "c" * 40})
         self.assert_only_suggestion(self.observe())
 
+    def test_no_bug_labels_means_no_automatic_fix_already_before_a_sync(self):
+        self.assert_report(self.observe())
+        self.assertIn(b"PR #9", self.outputs()[1])
+        self.config["bug_labels"] = []
+        self.save()
+        self.cli("build")
+        self.assertNotIn(b"PR #9", self.outputs()[1])
+
     def test_json_curation_and_automatic_off(self):
         self.assert_report(self.observe())
         self.cli("add", ISSUE, "--title", "Chosen title")
