@@ -109,7 +109,7 @@ This is the same fix in all three looks.
 
 **`layout: cards`** gives it a card. The card opens the bug, and its buttons open the change and the test:
 
-<kbd><a href="https://github.com/jguida941/dijkstra-dashboard/issues/6"><img src="examples/card/card-jguida941.dijkstra-dashboard.issue-6.svg" width="390" align="top" alt="dijkstra-dashboard, Dec 16, 2026: A* could select a more expensive route at small coordinate scales"></a><br><a href="https://github.com/jguida941/dijkstra-dashboard/pull/16"><img src="examples/card/card-button-pr-16-1-of-2.svg" width="50%" align="top" alt="PR #16"></a><a href="https://github.com/jguida941/dijkstra-dashboard/blob/c9d1b4b1716781076e5abb51271a5fe4b579dd98/tests/core/test_astar_order.py#L27-L44"><img src="examples/card/card-button-test-2-of-2.svg" width="50%" align="top" alt="Test"></a></kbd>&#8288;<a href="https://github.com/jguida941/dijkstra-dashboard/issues/6" aria-hidden="true" tabindex="-1"><picture><source media="(max-width: 440px)" srcset="examples/card/card-gap.svg" width="0" height="140"><img src="examples/card/card-gap.svg" width="8" height="140" align="absmiddle" alt=""></picture></a>
+<kbd><a href="https://github.com/jguida941/dijkstra-dashboard/issues/6#:~:#gh-light-mode-only"><img src="examples/card/card-jguida941.dijkstra-dashboard.issue-6-light.svg" width="390" align="top" alt="dijkstra-dashboard, Dec 16, 2026: A* could select a more expensive route at small coordinate scales"></a><a href="https://github.com/jguida941/dijkstra-dashboard/issues/6#:~:#gh-dark-mode-only"><img src="examples/card/card-jguida941.dijkstra-dashboard.issue-6-dark.svg" width="390" align="top" alt="dijkstra-dashboard, Dec 16, 2026: A* could select a more expensive route at small coordinate scales"></a><br><a href="https://github.com/jguida941/dijkstra-dashboard/pull/16#:~:#gh-light-mode-only"><img src="examples/card/card-button-pr-16-1-of-2-light.svg" width="50%" align="top" alt="PR #16"></a><a href="https://github.com/jguida941/dijkstra-dashboard/pull/16#:~:#gh-dark-mode-only"><img src="examples/card/card-button-pr-16-1-of-2-dark.svg" width="50%" align="top" alt="PR #16"></a><a href="https://github.com/jguida941/dijkstra-dashboard/blob/c9d1b4b1716781076e5abb51271a5fe4b579dd98/tests/core/test_astar_order.py#L27-L44:~:#gh-light-mode-only"><img src="examples/card/card-button-test-2-of-2-light.svg" width="50%" align="top" alt="Test"></a><a href="https://github.com/jguida941/dijkstra-dashboard/blob/c9d1b4b1716781076e5abb51271a5fe4b579dd98/tests/core/test_astar_order.py#L27-L44:~:#gh-dark-mode-only"><img src="examples/card/card-button-test-2-of-2-dark.svg" width="50%" align="top" alt="Test"></a></kbd>&#8288;<a href="https://github.com/jguida941/dijkstra-dashboard/issues/6" aria-hidden="true" tabindex="-1"><picture><source media="(max-width: 440px)" srcset="examples/card/card-gap.svg" width="0" height="140"><img src="examples/card/card-gap.svg" width="8" height="140" align="absmiddle" alt=""></picture></a>
 
 If a bug has no finished fix yet, all three show a [label](HOW-IT-WORKS.md#what-each-label-means) such as `Proposed` or `Reverted` in place of the fix.
 
@@ -120,7 +120,7 @@ More about the cards:
 - **Side by side:** two cards fit next to each other on a wide screen, and one on a phone.
 - **Long titles** end with `…` if they don't fit on two lines. The notes below the cards have the whole title.
 - **With or without charts:** `layout` and [`charts`](#more-about-charts) don't depend on each other. You can show the cards, the charts, both or neither.
-- **The files:** Fixlog keeps the pictures of the cards and buttons in your log's `data` folder. It removes those that no listed fix needs any more, or all of them when you choose another layout. If you have hundreds of fixes, [`months`](#more-about-months) keeps the README short.
+- **The files:** Fixlog keeps the pictures of the cards and buttons in your log's `data` folder, one for light and one for dark mode. It removes those that no listed fix needs any more, or all of them when you choose another layout. If you have hundreds of fixes, [`months`](#more-about-months) keeps the README short.
 
 ### More about `charts`
 
@@ -131,12 +131,12 @@ With `charts: true`, your README shows two pictures between its first lines and 
 
 This one is from the [example page](examples/gvanrossum-mypy/README.md):
 
-<img src="examples/gvanrossum-mypy/data/fixes-over-time.svg" width="400" alt="28 fixes by year: 20 in 2016, 4 in 2017, 3 in 2018, 1 in 2019 and none from 2020 to 2026.">
+<a href="examples/gvanrossum-mypy/data/fixes-over-time-light.svg#:~:#gh-light-mode-only"><img src="examples/gvanrossum-mypy/data/fixes-over-time-light.svg" width="400" alt="28 fixes by year: 20 in 2016, 4 in 2017, 3 in 2018, 1 in 2019 and none from 2020 to 2026."></a><a href="examples/gvanrossum-mypy/data/fixes-over-time-dark.svg#:~:#gh-dark-mode-only"><img src="examples/gvanrossum-mypy/data/fixes-over-time-dark.svg" width="400" alt="28 fixes by year: 20 in 2016, 4 in 2017, 3 in 2018, 1 in 2019 and none from 2020 to 2026."></a>
 
 - **What they count:** the fixes that your list shows, so [`months`](#more-about-months) shortens the charts too. Each one counts in the month of its date in the list.
 - **Monthly activity:** the small table at the end of your README is left out, because the first picture shows the same fixes.
 - **`theme`** picks the colors. They are also the colors of [`layout: cards`](#more-about-layout). Without charts and cards, a theme or a color does nothing.
-- **Light and dark:** every theme has colors for both, and the pictures use the ones that fit the reader's GitHub setting. In Safari, they go by the setting of the reader's computer.
+- **Light and dark:** every theme has colors for both, and GitHub shows the pictures that fit the reader's GitHub setting, in every browser. Outside GitHub, such as in the preview of an editor, you may see both.
 - **The files:** Fixlog keeps the pictures in your log's `data` folder and updates them together with the README. It removes them when you turn the charts off.
 
 ### Colors of your own

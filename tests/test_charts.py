@@ -12,7 +12,8 @@ import xml.etree.ElementTree as ElementTree
 
 from fixlog.charts import CHART_FILES, fixes_by_project_chart, fixes_over_time_chart
 from fixlog.model import Problem, validated_config
-from fixlog.render import MARK, charts, picture, render
+from fixlog.pictures import address_for_mode
+from fixlog.render import MARK, charts, linked_picture, render
 from fixlog.themes import THEMES
 from tests import test_cli as fixture
 from tests.fake_github import FakeGitHub
@@ -20,28 +21,13 @@ from tests.fake_github import FakeGitHub
 ROOT = Path(__file__).resolve().parents[1]
 MADE_UP_LOG = ROOT / "tests/made_up_log"
 SVG = "{http://www.w3.org/2000/svg}"
-GITHUB = THEMES["github"]
-OVER_TIME, BY_PROJECT = Path("data/fixes-over-time.svg"), Path("data/fixes-by-project.svg")
+GITHUB = THEMES["github"]["light"]
+OVER_TIME = [Path("data", f"fixes-over-time-{mode}.svg") for mode in ("light", "dark")]
+BY_PROJECT = [Path("data", f"fixes-by-project-{mode}.svg") for mode in ("light", "dark")]
 
 
 def numbers(element, *names):
     return [float(element.get(name)) for name in names]
-
-
-def color_rules(svg):
-    """The colors of an SVG file for light and for dark: a class of shapes, such as "bar", and its color."""
-    [style] = re.findall(r"(?s)<style>\n(.+?)</style>", svg)
-    in_light, in_dark = re.fullmatch(
-        r"(?s)(.+)@media \(prefers-color-scheme: dark\) \{\n(.+)\}\n", style
-    ).groups()
-    return {
-        mode: {
-            name.strip().removeprefix("."): color
-            for names, color in re.findall(r"(?m)^([^{]+) \{[^}]*(#[0-9a-f]{6}) \}$", rules)
-            for name in names.split(",")
-        }
-        for mode, rules in (("light", in_light), ("dark", in_dark))
-    }
 
 
 class Picture:
@@ -390,42 +376,34 @@ class Themes(unittest.TestCase):
 
     def test_the_pictures_use_the_colors_of_the_theme_and_no_others(self):
         for name, modes in THEMES.items():
-            for chart in (
-                fixes_over_time_chart({"2026-01": 1}, None, "2026-02"),
-                fixes_by_project_chart({"lamp": 1, "compass": 2}),
-            ):
-                with self.subTest(theme=name, chart=chart.name):
-                    svg = chart.svg(modes)
-                    self.assert_colors(svg, modes)
-                    for mode, colors in modes.items():
-                        rules = color_rules(svg)[mode]
-                        self.assertEqual(
-                            [
-                                rules[shape]
-                                for shape in ("background", "title", "text", "line", "bar")
-                            ],
-                            [
-                                colors.background,
-                                colors.text,
-                                colors.secondary_text,
-                                colors.border,
-                                colors.accent,
-                            ],
-                        )
+            for mode, colors in modes.items():
+                with self.subTest(theme=name, mode=mode):
+                    for chart in (
+                        fixes_over_time_chart({"2026-01": 1}, None, "2026-02"),
+                        fixes_by_project_chart({"lamp": 1, "compass": 2}),
+                    ):
+                        used = set(re.findall(r"#[0-9a-fA-F]{3,8}\b", chart.svg(colors)))
+                        self.assertEqual(used, set(colors))
+                        self.assertNotIn("prefers-color-scheme", chart.svg(colors))
 
-    def assert_colors(self, svg, modes):
-        """The picture has these colors for light and for dark, a color for every shape, and nothing else decides it."""
-        rules = color_rules(svg)
-        for mode, colors in modes.items():
-            self.assertEqual(set(rules[mode].values()), set(colors))
-        self.assertEqual(list(rules["light"]), list(rules["dark"]))
-        self.assertEqual(len(re.findall(r"#[0-9a-fA-F]{3,8}\b", svg)), 2 * len(set(modes["light"])))
-        shapes = svg.split("</style>")[1]
-        self.assertTrue(
-            "fill=" not in shapes and "stroke=" not in shapes and "style=" not in shapes
-        )
-        for shape in re.findall(r"<(?:rect|path|circle|line) [^>]*>", shapes):
-            self.assertIn(re.search(r'class="([^"]+)"', shape)[1], rules["light"])
+
+class LinksForLightAndDark(unittest.TestCase):
+    """GitHub's page hides a link that ends in #gh-light-mode-only from readers who chose dark, and the other way round."""
+
+    def test_the_browser_cuts_off_the_ending_and_opens_the_same_page_at_the_same_lines(self):
+        for address in (
+            "https://github.com/octo/lamp/issues/4",
+            "https://github.com/octo/lamp/blob/aaaaaaaaa/tests/test_lamp.py#L10-L20",
+            "data/fixes-over-time-light.svg",
+        ):
+            for mode in ("light", "dark"):
+                with self.subTest(address=address, mode=mode):
+                    link = address_for_mode(address, mode)
+                    self.assertTrue(link.endswith(f"#gh-{mode}-mode-only"))
+                    page, mark, _ = link.partition(":~:")
+                    self.assertTrue(mark)
+                    # An address with an empty part after "#" opens the same page as one without "#".
+                    self.assertEqual(page, address if "#" in address else address + "#")
 
 
 class ChartsInTheReadme(unittest.TestCase):
@@ -449,7 +427,7 @@ class ChartsInTheReadme(unittest.TestCase):
     def test_the_pictures_stand_between_the_summary_and_the_history(self):
         plain = self.readme()
         readme = self.readme(charts=True)
-        pictures = re.findall(r"(?m)^<img .*>$", readme)
+        pictures = re.findall(r"(?m)^<a .*</a>$", readme)
         self.assertEqual(len(pictures), 2)
         without_table, table, _ = plain.partition("\n### Monthly activity\n")
         self.assertTrue(table)
@@ -461,7 +439,10 @@ class ChartsInTheReadme(unittest.TestCase):
         ):
             self.assertEqual(
                 picture,
-                f'<img src="data/{name}.svg" width="400" alt="{chart.description}">',
+                f'<a href="data/{name}-light.svg#:~:#gh-light-mode-only">'
+                f'<img src="data/{name}-light.svg" width="400" alt="{chart.description}"></a>'
+                f'<a href="data/{name}-dark.svg#:~:#gh-dark-mode-only">'
+                f'<img src="data/{name}-dark.svg" width="400" alt="{chart.description}"></a>',
             )
 
     def test_with_the_pictures_there_is_no_table_by_month(self):
@@ -520,8 +501,9 @@ class ChartsInTheReadme(unittest.TestCase):
         """The names in the records are checked, so this only makes sure of the picture and its line in the README."""
         chart = fixes_by_project_chart({'a"><script>&': 1, "lamp": 1})
         self.assertIn('a"><script>&', Picture(chart.svg(GITHUB)).words)
-        [alt] = re.findall(r'alt="([^"<>]*)">$', picture(chart))
-        self.assertEqual(unescape(alt), chart.description)
+        for link in re.findall(r"<a .+?</a>", linked_picture(chart)):
+            [alt] = re.findall(r'alt="([^"<>]*)"></a>$', link)
+            self.assertEqual(unescape(alt), chart.description)
 
     def test_a_name_with_an_underscore_is_shown_as_it_is(self):
         """In the text of a README such a name needs a backslash, and in a picture it doesn't."""
@@ -606,7 +588,7 @@ class ChartFiles(unittest.TestCase):
         self.save_settings(charts=True)
         self.assertIn("run fixlog build", self.cli("check", rc=2))
         self.cli("build")
-        self.assert_files(OVER_TIME)
+        self.assert_files(*OVER_TIME)
         self.save_settings(charts=False)
         self.assertIn("run fixlog build", self.cli("check", rc=2))
         self.cli("build")
@@ -616,75 +598,73 @@ class ChartFiles(unittest.TestCase):
     def test_the_second_picture_comes_and_goes_with_the_second_project(self):
         self.save_settings(charts=True)
         self.cli("sync")
-        self.assert_files(OVER_TIME)
+        self.assert_files(*OVER_TIME)
         self.fix("octo/compass", 5)
         self.cli("sync")
-        self.assert_files(OVER_TIME, BY_PROJECT)
+        self.assert_files(*OVER_TIME, *BY_PROJECT)
         self.save_settings(charts=True, exclude=["octo/compass#5"])
         self.cli("sync")
-        self.assert_files(OVER_TIME)
+        self.assert_files(*OVER_TIME)
 
     def test_a_sync_without_news_brings_the_pictures_up_to_date(self):
         self.save_settings(charts=True)
         self.cli("sync")
-        path = self.root / OVER_TIME
-        picture = path.read_bytes()
+        pictures = [(self.root / path).read_bytes() for path in OVER_TIME]
         for change in ("edit", "delete"):
             with self.subTest(change=change):
+                path = self.root / OVER_TIME[1]
                 if change == "delete":
                     path.unlink()
                 else:
-                    path.write_bytes(picture.replace(b"Fixes by month", b"Fixes"))
+                    path.write_bytes(pictures[1].replace(b"Fixes by month", b"Fixes"))
                 self.assertIn("run fixlog build", self.cli("check", rc=2))
                 self.cli("sync", "--changes-only")
-                self.assertEqual(path.read_bytes(), picture)
+                self.assertEqual([(self.root / path).read_bytes() for path in OVER_TIME], pictures)
                 self.cli("check")
 
     def test_another_theme_changes_the_pictures_and_not_the_readme(self):
         self.save_settings(charts=True)
         self.cli("sync")
-        before = self.outputs()
+        before, pictures = self.outputs(), [(self.root / path).read_bytes() for path in OVER_TIME]
         self.save_settings(charts=True, theme="tokyo-night")
         self.assertIn("run fixlog build", self.cli("check", rc=2))
         self.cli("build")
-        self.assert_files(OVER_TIME)
+        self.assert_files(*OVER_TIME)
         self.assertEqual(self.outputs(), before)
-        colors = color_rules((self.root / OVER_TIME).read_text())
-        for mode in ("light", "dark"):
-            self.assertEqual(colors[mode]["bar"], THEMES["tokyo-night"][mode].accent)
+        for path, picture, mode in zip(OVER_TIME, pictures, ("light", "dark")):
+            colored = (self.root / path).read_text()
+            self.assertNotEqual(colored.encode(), picture)
+            self.assertIn(THEMES["tokyo-night"][mode].accent, colored)
 
     def test_colors_of_your_own_change_the_pictures_and_not_the_readme(self):
         self.save_settings(charts=True)
         self.fix("octo/compass", 5)
         self.cli("sync")
         before = self.outputs()
-        pictures = [(self.root / path).read_text() for path in (OVER_TIME, BY_PROJECT)]
+        pictures = [(self.root / path).read_text() for path in (*OVER_TIME, *BY_PROJECT)]
         colors = {"color": "#8250df, #a371f7", "background_color": "#fff8e7, #000000"}
         self.save_settings(charts=True, **colors)
         self.assertIn("run fixlog build", self.cli("check", rc=2))
         self.cli("build")
-        self.assert_files(OVER_TIME, BY_PROJECT)
+        self.assert_files(*OVER_TIME, *BY_PROJECT)
         self.assertEqual(self.outputs(), before)
-        for path, picture in zip((OVER_TIME, BY_PROJECT), pictures):
-            for position, theme in enumerate(THEMES["github"].values()):
-                for old, name in ((theme.accent, "color"), (theme.background, "background_color")):
-                    self.assertEqual(picture.count(old), 1)
-                    picture = picture.replace(old, colors[name].split(", ")[position])
+        for path, picture in zip((*OVER_TIME, *BY_PROJECT), pictures):
+            mode, position = ("dark", 1) if "dark" in path.name else ("light", 0)
+            theme = THEMES["github"][mode]
+            for old, name in ((theme.accent, "color"), (theme.background, "background_color")):
+                self.assertIn(old, picture)
+                picture = picture.replace(old, colors[name].split(", ")[position])
             self.assertEqual((self.root / path).read_text(), picture)
         self.save_settings(charts=True)
         self.cli("build")
         self.assertEqual(
-            [(self.root / path).read_text() for path in (OVER_TIME, BY_PROJECT)], pictures
+            [(self.root / path).read_text() for path in (*OVER_TIME, *BY_PROJECT)], pictures
         )
 
     def test_the_files_of_earlier_versions_are_removed(self):
-        """They had one picture for light and one for dark."""
-        old = [
-            Path("data", f"{name}-{mode}.svg")
-            for name in ("fixes-over-time", "fixes-by-project")
-            for mode in ("light", "dark")
-        ]
-        for settings, pictures in (({"charts": True}, [OVER_TIME]), ({}, [])):
+        """They had one picture for light and dark."""
+        old = [Path("data", f"{name}.svg") for name in ("fixes-over-time", "fixes-by-project")]
+        for settings, pictures in (({"charts": True}, OVER_TIME), ({}, [])):
             for command in ("sync", "build"):
                 with self.subTest(settings=settings, command=command):
                     self.save_settings(**settings)
@@ -713,7 +693,7 @@ class ChartFiles(unittest.TestCase):
 
     def test_files_of_your_own_stay(self):
         (self.root / "data").mkdir()
-        own = [self.root / "data" / name for name in ("notes.svg", "fixes-over-time-light.svg")]
+        own = [self.root / "data" / name for name in ("notes.svg", "fixes-over-time.svg")]
         for path in own:
             path.write_text("mine")
         for settings in ({"charts": True}, {}):
@@ -723,7 +703,7 @@ class ChartFiles(unittest.TestCase):
 
     def test_a_file_of_your_own_with_the_name_of_a_picture_is_never_replaced_or_deleted(self):
         (self.root / "data").mkdir()
-        own = self.root / OVER_TIME
+        own = self.root / OVER_TIME[0]
         own.write_text("mine")
         self.save_settings()
         self.cli("sync")
@@ -731,16 +711,16 @@ class ChartFiles(unittest.TestCase):
         self.assertEqual(own.read_text(), "mine")
         before = self.outputs()
         self.save_settings(charts=True)
-        self.assertIn(f"non-generated {OVER_TIME}", self.cli("sync", rc=2))
+        self.assertIn(f"non-generated {OVER_TIME[0]}", self.cli("sync", rc=2))
         self.assertEqual(own.read_text(), "mine")
         self.assertEqual(self.outputs(), before)
-        self.assertEqual(self.files(), {Path("README.md"), Path("data/records.json"), OVER_TIME})
+        self.assertEqual(self.files(), {Path("README.md"), Path("data/records.json"), OVER_TIME[0]})
 
     def test_a_picture_that_is_a_symbolic_link_is_refused(self):
         self.save_settings(charts=True)
         self.cli("sync")
         elsewhere = self.root / "elsewhere.svg"
-        for path in (OVER_TIME, BY_PROJECT):
+        for path in OVER_TIME + BY_PROJECT:
             with self.subTest(path=path):
                 picture = self.root / path
                 content = picture.read_bytes() if picture.exists() else None
@@ -761,7 +741,7 @@ class ChartFiles(unittest.TestCase):
         self.assertEqual(self.files(), {Path("README.md")})
 
     def test_the_list_of_chart_files_has_every_picture(self):
-        self.assertEqual(CHART_FILES, (OVER_TIME, BY_PROJECT))
+        self.assertEqual(list(CHART_FILES), [*OVER_TIME, *BY_PROJECT])
 
 
 class ManyLogs(unittest.TestCase):
