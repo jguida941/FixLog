@@ -213,6 +213,8 @@ This keeps your title and links, so you can show the entry again:
 fixlog exclude 'example/project#42' --undo
 ```
 
+At the next sync, FixLog looks at a hidden fix again and shows it if it still counts, even if it is older than [`since`](#change-a-setting).
+
 - **Without the command:** you can do this on GitHub's website too. Add the ID to `exclude` in [`fixlog.json`](#edit-fixlogjson-by-hand). If your log has no such file, create it with this one line: `{"version": 1, "entries": [], "exclude": ["example/project#42"]}`
 - **Hide the issue, not only its pull request or commit.** Otherwise the entry can come back at the next sync, with the other one as the fix.
 - **A suggestion of `fixlog review`:** you can hide it in the same way. In `fixlog review --all`, an issue, its pull request and its commits each have a line of their own, so hide each one.
@@ -329,7 +331,7 @@ If all of this is true, someone probably closed the issue by hand. GitHub then d
 | `request limit is used up`, `GitHub returned HTTP 503` or `GitHub returned an error` | Try again later. On your computer, a [token](HOW-IT-WORKS.md#what-a-sync-checks) gives you a higher limit. If every run stops with the first message, there is too much to read in one run: set [`since`](#change-a-setting) to a later day, or name fewer repositories. Fixes that are already in your log are read again in every run, whatever `since` says. |
 | `isn't public under this name any more` | Use the repository's new name in your settings and entries. If it is gone or private, take it out of both. |
 | `Profile user changed` | This log was made for another GitHub login. Set [`user`](#change-a-setting) back, or start a new log for the new one. If you renamed your account, only a new log works. |
-| `Repository identity changed` | A repository was deleted and made again under the same name. Take it out of [`repositories`](#change-a-setting), and your own entries for it out of `fixlog.json`. Let FixLog run once, then put both back. With `your-login/*`, name your other repositories for that one run. |
+| `Repository identity changed` | A repository was deleted and made again under the same name. Take it out of [`repositories`](#change-a-setting), and your own entries and `exclude` lines for it out of `fixlog.json`. Let FixLog run once, then put both back. With `your-login/*`, name your other repositories for that one run. |
 | `Another writer may be running` | See [After an interrupted command](#after-an-interrupted-command). |
 | `missing, unreadable or malformed input`, `malformed record field` or a sentence that starts with `Invalid` | Run it once more. If the message stays, look for a typing mistake in `fixlog.json`, or see [After the records were damaged](#after-the-records-were-damaged). |
 
