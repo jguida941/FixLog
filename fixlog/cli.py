@@ -8,7 +8,7 @@ import shlex
 import sys
 import tempfile
 
-from .cards import CARD_FILE_PATTERNS
+from .cards import CARD_FILE_PATTERNS, card_files
 from .charts import CHART_FILES
 from .curation import RELATIONS, config_after_add, config_after_exclude
 from .github import GitHub, collect
@@ -205,21 +205,23 @@ class Log:
         )
 
     def picture_paths(self):
-        """The files that have the name of a chart or a card. Some may be the user's own."""
-        card_files = [
+        """The files that have the name of a chart or of a card's picture. Some may be the user's own."""
+        files_named_like_cards = [
             path.relative_to(self.root)
             for pattern in CARD_FILE_PATTERNS
             for path in (self.root / "data").glob(pattern)
             if not path.is_dir()
         ]
-        return [*CHART_FILES, *card_files]
+        return [*CHART_FILES, *files_named_like_cards]
 
     def generated_files(self, snapshot):
         """The content of the README and the pictures for a snapshot, or None for an old picture that has to go."""
         texts = {path: None for path in self.picture_paths() if self.is_generated(path)}
-        for picture in charts(self.config, snapshot) + cards(self.config, snapshot):
-            for path, svg in picture_files(picture, picture_colors(self.config)).items():
-                texts[path] = f"{MARK}\n{svg}"
+        colors = picture_colors(self.config)
+        pictures = card_files(cards(self.config, snapshot), colors)
+        for chart in charts(self.config, snapshot):
+            pictures |= picture_files(chart, colors)
+        texts |= {path: f"{MARK}\n{svg}" for path, svg in pictures.items()}
         texts[README] = render(self.config, snapshot, self.fixlog_json is not None)
         return {
             path: None if text is None else text.encode("utf-8") for path, text in texts.items()

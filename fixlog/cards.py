@@ -1,21 +1,27 @@
-"""The pictures of a log with "layout": "cards": one for each listed fix.
+"""The pictures of a log with "layout": "cards": one for each listed fix, and one for each button at its bottom edge.
 
 This file only draws. What stands on a card comes from render.py, and the colors come from themes.py.
 """
 
+import itertools
+from pathlib import Path
+import re
 from typing import NamedTuple
 import unicodedata
 
 from .model import MONTH_NAMES, ref_parts
-from .pictures import frame, svg_file, text
-from .themes import LEAST_CONTRASTS, contrast
+from .pictures import picture_files, svg_file, text
+from .themes import card_colors
 
-WIDTH, HEIGHT, MARGIN = 400, 120, 18
-# The README sets the cards like words of a text. This much room in each file keeps neighbors 12 pixels apart.
-ROOM_ON_THE_RIGHT, ROOM_BELOW = 8, 5
+# The README puts a card's pictures in a box of GitHub's own, whose edge adds 5 pixels on each side.
+WIDTH, MARGIN, BOX_EDGE = 390, 14, 5
+UPPER_HEIGHT, BUTTON_HEIGHT = 88, 30
+MOST_BUTTONS_IN_A_ROW = 3
 TITLE_SIZE, SMALL_SIZE = 15, 12
+# The README sets the cards like words of a text. This picture shows nothing. It keeps neighbors 12 pixels apart.
+GAP_FILE = Path("data", "card-gap.svg")
 # These start and end the names of the files of all cards.
-CARD_FILE_PATTERNS = ("card-*-light.svg", "card-*-dark.svg")
+CARD_FILE_PATTERNS = ("card-*-light.svg", "card-*-dark.svg", GAP_FILE.name)
 
 
 def card_name(issue_or_change):
@@ -28,16 +34,66 @@ def card_name(issue_or_change):
     return f"card-{repository.replace('/', '.')}.{kind_of_ref}-{number_or_sha}"
 
 
+class Button(NamedTuple):
+    """A link at the bottom edge of a card. Its picture depends on its label and on its place in the row, from 1 on."""
+
+    label: str
+    url: str
+    place: int
+    buttons_in_row: int
+
+    @property
+    def name(self):
+        """The start of the names of its files. Buttons that look the same share them, also those of different cards.
+
+        A card's own name has a dot in it, so it is never one of these.
+        """
+        label = re.sub("[^a-z0-9]+", "-", self.label.lower())
+        return f"card-button-{label}-{self.place}-of-{self.buttons_in_row}"
+
+    @property
+    def shown_width(self):
+        """The part of the card's width, so that a row of buttons ends where the card ends, also on a phone."""
+        return f"{100 / self.buttons_in_row:.4g}%"
+
+    @property
+    def description(self):
+        return self.label
+
+    def svg(self, colors):
+        width = WIDTH // self.buttons_in_row
+        left = MARGIN if self.place == 1 else 0
+        right = width - (MARGIN if self.place == self.buttons_in_row else 0)
+        return svg_file(
+            width,
+            BUTTON_HEIGHT,
+            self.description,
+            styles(colors),
+            [
+                f'<path class="line" d="M{left} 0.5H{right}"/>',
+                *(['<path class="line" d="M0.5 9V25"/>'] if self.place > 1 else []),
+                text("button", (left + right) / 2, 21.5, self.label, anchor="middle"),
+            ],
+            # The box is as wide as its widest row. With their full size, the buttons could widen it a little.
+            own_size=(width / 2, BUTTON_HEIGHT / 2),
+            stretches=True,
+        )
+
+
 class Card(NamedTuple):
-    """The picture of one fix without its colors. Its last line says which change it was, or what is still missing."""
+    """One fix as a card: a picture that opens the problem, and a button for each of its links.
+
+    A link is a label and an address. Without any, the state says at the same place what is still missing.
+    """
 
     issue_or_change: str
     project: str
     date: str
     title: str
-    last_line: str
+    state: str
+    links: tuple
 
-    width = WIDTH + ROOM_ON_THE_RIGHT
+    shown_width = WIDTH
 
     @property
     def name(self):
@@ -50,42 +106,70 @@ class Card(NamedTuple):
 
     @property
     def description(self):
-        return f"{self.project}, {self.shown_date}: {self.title} ({self.last_line})"
+        state = "" if self.links else f" ({self.state})"
+        return f"{self.project}, {self.shown_date}: {self.title}{state}"
+
+    @property
+    def button_rows(self):
+        """The buttons in rows of about the same length."""
+        count = len(self.links)
+        row_count = -(-count // MOST_BUTTONS_IN_A_ROW)
+        rows = [
+            self.links[count * index // row_count : count * (index + 1) // row_count]
+            for index in range(row_count)
+        ]
+        return [
+            [Button(label, url, place, len(row)) for place, (label, url) in enumerate(row, 1)]
+            for row in rows
+        ]
+
+    @property
+    def height(self):
+        """The height of the whole card with its buttons and the edge of the box."""
+        return UPPER_HEIGHT + BUTTON_HEIGHT * max(1, len(self.button_rows)) + 2 * BOX_EDGE
 
     def svg(self, colors):
-        # The color of the bars in the charts may be too pale for text.
-        project_color = (
-            colors.accent
-            if contrast(colors.accent, colors.background) >= LEAST_CONTRASTS["text"]
-            else colors.text
-        )
         room = WIDTH - 2 * MARGIN
         project_room = room - estimated_width(self.shown_date, SMALL_SIZE) - 12
         title_lines = two_lines(self.title, TITLE_SIZE, room)
-        first_baseline = 64 if len(title_lines) == 1 else 54
-        return svg_file(
-            self.width,
-            HEIGHT + ROOM_BELOW,
-            self.description,
-            [
-                # These are the fonts of GitHub's own pages.
-                'text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, '
-                f"sans-serif; font-size: {SMALL_SIZE}px; fill: {colors.secondary_text} }}",
-                f".project {{ font-weight: 600; fill: {project_color} }}",
-                f".title {{ font-size: {TITLE_SIZE}px; font-weight: 600; fill: {colors.text} }}",
-                f".line {{ fill: none; stroke: {colors.border} }}",
-            ],
-            [
-                *frame(WIDTH, HEIGHT, colors),
-                text("project", MARGIN, 26, shortened(self.project, SMALL_SIZE, project_room)),
-                text("date", WIDTH - MARGIN, 26, self.shown_date, anchor="end"),
-                *(
-                    text("title", MARGIN, first_baseline + 20 * index, line)
-                    for index, line in enumerate(title_lines)
-                ),
-                text("last", MARGIN, 103, shortened(self.last_line, SMALL_SIZE, room)),
-            ],
-        )
+        first_baseline = 59 if len(title_lines) == 1 else 49
+        shapes = [
+            text("project", MARGIN, 21, shortened(self.project, SMALL_SIZE, project_room)),
+            text("date", WIDTH - MARGIN, 21, self.shown_date, anchor="end"),
+            *(
+                text("title", MARGIN, first_baseline + 20 * index, line)
+                for index, line in enumerate(title_lines)
+            ),
+        ]
+        height = UPPER_HEIGHT
+        if not self.links:
+            # Every card with one row of buttons or none is equally high.
+            height += BUTTON_HEIGHT
+            shapes.append(text("state", MARGIN, 102, shortened(self.state, SMALL_SIZE, room)))
+        return svg_file(WIDTH, height, self.description, styles(colors), shapes, stretches=True)
+
+
+def styles(colors):
+    """The styles of all pictures of a card. They have no background, so GitHub's box shows through."""
+    return [
+        # These are the fonts of GitHub's own pages.
+        'text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, '
+        f"sans-serif; font-size: {SMALL_SIZE}px; fill: {colors.secondary_text} }}",
+        f".project, .button {{ font-weight: 600; fill: {colors.accent} }}",
+        f".title {{ font-size: {TITLE_SIZE}px; font-weight: 600; fill: {colors.text} }}",
+        f".line {{ stroke: {colors.border} }}",
+    ]
+
+
+def card_files(cards, colors):
+    """The path and text of the files of all cards. The colors are those of the charts."""
+    if not cards:
+        return {}
+    texts = {GAP_FILE: svg_file(8, 8, "", [], [])}
+    for card in cards:
+        for picture in (card, *itertools.chain(*card.button_rows)):
+            texts |= picture_files(picture, card_colors(colors))
+    return texts
 
 
 def two_lines(title, size, room):

@@ -186,8 +186,8 @@ class WorkflowSettings(unittest.TestCase):
                     b"**compass** \xc2\xb7 Jan 10, 2026<br>" in self.outputs()[1], value == "list"
                 )
                 self.assertEqual(b"| Date | Project |" in self.outputs()[1], value == "table")
-                cards = list((self.root / "data").glob("card-*.svg"))
-                self.assertEqual(len(cards), 2 * len(self.counted()) if value == "cards" else 0)
+                cards = list((self.root / "data").glob("card-*.*-light.svg"))
+                self.assertEqual(len(cards), len(self.counted()) if value == "cards" else 0)
 
     def test_the_workflow_turns_the_charts_on_and_off_and_names_their_theme(self):
         pictures = [

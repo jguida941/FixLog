@@ -8,7 +8,7 @@ import html
 import re
 from typing import NamedTuple
 
-from .cards import Card
+from .cards import GAP_FILE, Card
 from .charts import fixes_by_project_chart, fixes_over_time_chart
 from .model import (
     CHANGE_STATES,
@@ -130,28 +130,23 @@ def cards(config, snapshot):
 
 
 def card(config, snapshot, row):
-    change_or_label = row.label
-    if row.fixes:
-        first, *others = row.fixes
-        change_or_label = name_with_kind(first)
-        if others:
-            change_or_label += f" and {len(others)} more"
-    has_test = links_to_tests_of_fixes(snapshot, row, "Test")
+    change_links = [(name_with_kind(ref), github_url(ref)) for ref in row.fixes]
     return Card(
         issue_or_change=row.issue_or_change,
         project=project_name(config, row),
         date=row.date,
         title=row.entry["title"],
-        last_line=f"{change_or_label} · Test linked" if has_test else change_or_label,
+        state=row.label,
+        links=(*change_links, *tests_of_fixes(snapshot, row, "Test")),
     )
 
 
-def picture(chart_or_card):
+def picture(chart_or_card, placement=""):
     """The picture in the README. GitHub shows the dark file to a reader who has set a dark theme there."""
     light, dark = [picture_file(chart_or_card.name, mode).as_posix() for mode in ("light", "dark")]
     return (
         f'<picture><source media="(prefers-color-scheme: dark)" srcset="{dark}">'
-        f'<img src="{light}" width="{chart_or_card.width}" '
+        f'<img src="{light}" width="{chart_or_card.shown_width}" {placement}'
         f'alt="{html.escape(chart_or_card.description)}"></picture>'
     )
 
@@ -213,10 +208,7 @@ def summary(config, snapshot, first_month, rows, all_rows, settings_link):
     layout = config.get("layout", "table")
     what_it_links = f"The {layout} links problems, changes and tests where available."
     if layout == "cards":
-        what_it_links = (
-            "Each card opens its problem, and the notes below the cards link changes and tests "
-            "where available."
-        )
+        what_it_links = "Each card opens its problem, and its buttons open the changes and tests where available."
     return [
         f"[@{config['user']}](https://github.com/{config['user']}) has **{count} recorded "
         f"{'fix' if count == 1 else 'fixes'}**{since} across {projects} public "
@@ -235,14 +227,18 @@ def project_name(config, row):
     return name if owner == config["user"] else repository
 
 
-def links_to_tests_of_fixes(snapshot, row, text):
-    """A link to each test that is linked to one of the row's fixes. The second one reads "test 2" and so on."""
+def tests_of_fixes(snapshot, row, text):
+    """The label and address of each test that is linked to one of the row's fixes. The second is "test 2" and so on."""
     test_links, _ = test_links_and_stale_paths(row.entry, snapshot)
     test_urls = [test_url for change, _, test_url in test_links if change in row.fixes]
     return [
-        f"[{text if number == 1 else f'{text} {number}'}]({test_url})"
+        (text if number == 1 else f"{text} {number}", test_url)
         for number, test_url in enumerate(test_urls, 1)
     ]
+
+
+def links_to_tests_of_fixes(snapshot, row, text):
+    return [f"[{label}]({url})" for label, url in tests_of_fixes(snapshot, row, text)]
 
 
 def history_table(config, snapshot, rows):
@@ -280,11 +276,40 @@ def history_list(config, snapshot, rows):
 
 
 def history_cards(config, snapshot, rows):
-    """A picture for each row. A click on it opens the problem."""
-    return [
-        f'<a href="{github_url(row.issue_or_change)}">{picture(card(config, snapshot, row))}</a>'
-        for row in rows
-    ]
+    """A box for each row: a picture that opens the problem, and below it the buttons that open the fixes and tests.
+
+    GitHub draws the box, so the edge of a card is one line, however a browser places the pictures in it.
+    """
+    lines = []
+    for row in rows:
+        shown_card = card(config, snapshot, row)
+        rows_of_links = [
+            [(github_url(row.issue_or_change), shown_card)],
+            *([(button.url, button) for button in buttons] for buttons in shown_card.button_rows),
+        ]
+        parts = "<br>".join(
+            "".join(
+                f"""<a href="{url}">{picture(part, 'align="top" ')}</a>""" for url, part in links
+            )
+            for links in rows_of_links
+        )
+        lines.append(f"<kbd>{parts}</kbd>{gap_after(shown_card, github_url(row.issue_or_change))}")
+    return lines
+
+
+def gap_after(shown_card, url):
+    """An empty picture that keeps the next card at a distance, in the row and below. GitHub links every picture.
+
+    The joiner in front of it keeps it in the line of its card. On a phone, where a card is as wide as the page, it has
+    no width.
+    """
+    gap = GAP_FILE.as_posix()
+    height = shown_card.height + 12
+    return (
+        f'&#8288;<a href="{url}" aria-hidden="true" tabindex="-1"><picture>'
+        f'<source media="(max-width: 440px)" srcset="{gap}" width="0" height="{height}">'
+        f'<img src="{gap}" width="8" height="{height}" align="absmiddle" alt=""></picture></a>'
+    )
 
 
 def title_outside_table(snapshot, row):

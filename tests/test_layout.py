@@ -8,8 +8,8 @@ from pathlib import Path
 import re
 import unittest
 
+from fixlog.cards import card_files
 from fixlog.model import Problem, picture_colors, validated_config
-from fixlog.pictures import picture_files
 from fixlog.render import MARK, cards, render
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -254,19 +254,16 @@ class Layout(unittest.TestCase):
         self.assertIn(f"## History\n\n{table}\n\n<details>", self.readme(layout="table"))
         self.assertEqual([entry], self.listed_entries())
         self.assertIn(table.splitlines()[-1], (ROOT / "README.md").read_text(encoding="utf-8"))
-        [shown_card] = re.findall(r"(?ms)^\*\*`layout: cards`\*\*.+?\n\n(<a .+?)\n\n", section)
+        [shown_card] = re.findall(r"(?ms)^\*\*`layout: cards`\*\*.+?\n\n(<kbd>.+?)\n\n", section)
         self.assertIn(
             f"## History\n\n{shown_card.replace('examples/card/', 'data/')}\n\n<details>",
             self.readme(layout="cards"),
         )
         config = validated_config({**self.config, "layout": "cards"})
-        [card] = cards(config, self.snapshot)
+        files = card_files(cards(config, self.snapshot), picture_colors(config))
         self.assertEqual(
             {f"data/{path.name}": path.read_text("utf-8") for path in CARD_IN_GUIDE.iterdir()},
-            {
-                path.as_posix(): f"{MARK}\n{svg}"
-                for path, svg in picture_files(card, picture_colors(config)).items()
-            },
+            {path.as_posix(): f"{MARK}\n{svg}" for path, svg in files.items()},
         )
 
     def test_another_layout_is_refused(self):

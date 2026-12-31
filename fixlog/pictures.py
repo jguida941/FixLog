@@ -14,11 +14,16 @@ def picture_files(picture, colors):
     return {picture_file(picture.name, mode): picture.svg(colors[mode]) for mode in colors}
 
 
-def svg_file(width, height, description, styles, shapes):
-    """The text of the file. The description says in words what the picture shows."""
+def svg_file(width, height, description, styles, shapes, own_size=None, stretches=False):
+    """The text of the file. The description says in words what the picture shows.
+
+    A picture that stretches fills the place it gets. Any other keeps its proportions there.
+    """
+    own_width, own_height = own_size or (width, height)
+    stretching = ' preserveAspectRatio="none"' if stretches else ""
     lines = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="0 0 {width} {height}" role="img">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{own_width:g}" height="{own_height:g}" '
+        f'viewBox="0 0 {width} {height}"{stretching} role="img">',
         f"<title>{escaped_words(description)}</title>",
         "<style>",
         *styles,
