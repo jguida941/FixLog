@@ -120,8 +120,8 @@ def render(config, snapshot, has_fixlog_json=True):
         lines += monthly_activity(rows)
     elif all_rows:
         lines.append(
-            f"Nothing to list since {first_month}-01. The records keep the older entries, "
-            'and a higher "months" lists them again.'
+            "Nothing to list in these months. The records keep every entry, "
+            'and without "months" the README lists them all.'
         )
     else:
         lines.append(

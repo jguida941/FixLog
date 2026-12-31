@@ -166,13 +166,23 @@ class Months(unittest.TestCase):
             ["2026-03", "2026-02", "2026-01"],
         )
 
-    def test_a_readme_without_a_fix_in_these_months_says_that_there_are_older_ones(self):
-        self.sync(months=1, on="2026-05-02")
-        readme = self.readme()
-        self.assertIn("has **0 recorded fixes** since 2026-05-01", readme)
-        self.assertIn("and 5 in all.", readme)
-        self.assertIn("Nothing to list since 2026-05-01.", readme)
-        self.assertNotIn("No bugs listed yet", readme)
+    def test_a_readme_without_a_fix_in_these_months_says_how_to_list_every_fix(self):
+        for checked, when in (("2026-05-02", "older"), ("2025-10-01", "later")):
+            with self.subTest(fixes=when):
+                self.sync(months=1, on=checked)
+                readme = self.readme()
+                self.assertIn(f"has **0 recorded fixes** since {checked[:7]}-01", readme)
+                self.assertIn("and 5 in all.", readme)
+                self.assertIn(
+                    "Nothing to list in these months. The records keep every entry, "
+                    'and without "months" the README lists them all.',
+                    readme,
+                )
+                self.assertNotIn("No bugs listed yet", readme)
+
+                self.save_settings()
+                self.cli("build")
+                self.assertEqual(self.listed_issues(), [1, 2, 3, 4, 5])
 
     def test_a_new_log_without_any_fix_says_so_with_the_setting_too(self):
         self.github.issues.clear()
