@@ -390,38 +390,41 @@ def comments_reporting_pull(issue, pull, pull_facts, pull_details, events, comme
 def github_linked_credit(
     issue, changes, bug_label, latest_close, issue_closed_at, read_change, closing_pull_url
 ):
-    """The credit for the user's one change that GitHub names as what closed the issue, or None."""
+    """The credit for the user's one change that GitHub names as what closed the issue, or None.
+
+    The closing event names a commit, or none. If it names none, the merge of a pull request may still have closed the
+    issue. The event doesn't say so. closing_pull_url gives the address of that pull request, or None if it isn't known.
+    """
     event_time, closing_event = latest_close
-    closing_sha = closing_commit_sha(ref_parts(issue)[0], latest_close, issue_closed_at)
-    if closing_sha is None:
+    if closing_event["commit_id"] is None:
+        closing_sha = None
         pulls = [ref for ref in changes if ref_parts(ref)[1] == "!"]
-        a_commit_closed_it = closing_event["commit_id"] is not None
-        if (
-            not pulls
-            or a_commit_closed_it
-            or not within_closing_time_tolerance(event_time, issue_closed_at)
-        ):
+        if not pulls or not within_closing_time_tolerance(event_time, issue_closed_at):
             return None
         pull_url = closing_pull_url(issue, closing_event)
         changes = [pull for pull in pulls if github_url(pull) == pull_url]
-    matching_changes = []
+    else:
+        closing_sha = closing_commit_sha(ref_parts(issue)[0], latest_close, issue_closed_at)
+        if closing_sha is None:
+            return None
+    named_changes = []
     for ref in changes:
         change_facts, _ = read_change(ref)
         if (
             change_facts
             and change_facts["own"]
             and change_facts["state"] in STATES_ON_DEFAULT_BRANCH
-            and closing_sha in (None, change_facts["sha"])
+            and (closing_sha is None or change_facts["sha"] == closing_sha)
         ):
-            matching_changes.append(ref)
-    for (
-        kind
-    ) in "!@":  # A pull request and its merge commit are one change: credit the pull request.
-        matches_of_this_kind = [ref for ref in matching_changes if ref_parts(ref)[1] == kind]
-        if len(matches_of_this_kind) == 1:
+            named_changes.append(ref)
+    # A pull request and its merge commit are one change. The one pull request gets the credit, or else the one commit.
+    for kind in ("!", "@"):
+        named_of_this_kind = [ref for ref in named_changes if ref_parts(ref)[1] == kind]
+        if len(named_of_this_kind) == 1:
+            (credited_change,) = named_of_this_kind
             return {
-                "ref": matches_of_this_kind[0],
-                "revision": read_change(matches_of_this_kind[0])[0]["sha"],
+                "ref": credited_change,
+                "revision": read_change(credited_change)[0]["sha"],
                 "event_id": closing_event["id"],
                 "bug_label": bug_label,
             }
@@ -532,20 +535,25 @@ def discover_links(
         return None
 
     def credit_for(issue, changes, issue_facts, issue_details):
-        matching_labels = sorted(issue_details["labels"] & allowed_bug_labels)
-        closing_changes = [ref for ref in sorted(changes) if changes[ref] and matching_labels]
-        reportable_pulls = (
-            [ref for ref in sorted(changes) if ref_parts(ref)[1] == "!"]
-            if (allowed_bug_labels and (matching_labels or not issue_details["labels"]))
-            else []
-        )
         repository = repositories[ref_parts(issue)[0]]
         if (
             issue_facts["state"] != "closed"
             or issue_details["reason"] != "completed"
             or repository["fork"]
-            or not (closing_changes or reportable_pulls)
         ):
+            return None
+        # GitHub's own record of the closing counts only for an issue with a bug label. The owner's report in a comment
+        # also counts if the issue has no label at all, but not if it has only other ones, such as "question". If the
+        # setting "bug_labels" is empty, neither counts.
+        matching_labels = sorted(issue_details["labels"] & allowed_bug_labels)
+        closing_changes, reportable_pulls = [], []
+        if matching_labels:
+            closing_changes = [
+                ref for ref, is_named_as_closing in sorted(changes.items()) if is_named_as_closing
+            ]
+        if matching_labels or (allowed_bug_labels and not issue_details["labels"]):
+            reportable_pulls = [ref for ref in sorted(changes) if ref_parts(ref)[1] == "!"]
+        if not closing_changes and not reportable_pulls:
             return None
         timeline = issue_timeline(api, issue)
         latest_close, _, _ = timeline
@@ -561,18 +569,21 @@ def discover_links(
                 return None, None
 
         issue_closed_at = utc_moment(issue_details["closed_at"])
-        credit = closing_changes and github_linked_credit(
-            issue,
-            closing_changes,
-            matching_labels[0],
-            latest_close,
-            issue_closed_at,
-            read_change,
-            closing_pull_url,
-        )
-        if credit:
-            return credit
-        credit = reportable_pulls and maintainer_linked_credit(
+        if closing_changes:
+            credit = github_linked_credit(
+                issue,
+                closing_changes,
+                matching_labels[0],
+                latest_close,
+                issue_closed_at,
+                read_change,
+                closing_pull_url,
+            )
+            if credit:
+                return credit
+        if not reportable_pulls:
+            return None
+        credit = maintainer_linked_credit(
             issue,
             reportable_pulls,
             timeline,
