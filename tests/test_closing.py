@@ -394,6 +394,43 @@ class Closure(unittest.TestCase):
         self.assertNotIn(b"**Merged**", self.outputs()[1])
         self.assertNotIn("Suggested public links", self.cli("review"))
 
+    def test_a_suggestion_stays_until_that_change_or_a_fix_is_linked(self):
+        self.api.events = [self.api.event(sha=None)]
+        self.api.pulls[10] = dict(pr(10), body=self.api.pulls[9]["body"])
+        self.api.pulls[11] = pr(11)
+        self.cli("sync")
+        key, first, second = REPO + "#4", REPO + "!9", REPO + "!10"
+        config, records = self.root / "fixlog.json", self.root / "data" / "records.json"
+        without_entries, suggested_both = config.read_bytes(), records.read_bytes()
+        add = ("add", key, "--title", "A title")
+        add_other_issue = ("add", REPO + "#5", "--title", "Another title")
+        for commands, expected in (
+            ((), [first, second]),
+            ((add,), [first, second]),
+            (((*add, "--reference", second),), [first]),
+            (((*add, "--reference", REPO + "!11"),), [first, second]),
+            (((*add, "--reference", first, "--reference", second),), []),
+            (((*add, "--full", second),), []),
+            (((*add, "--partial", second),), []),
+            (((*add, "--reference", second), ("exclude", first)), []),
+            (((*add, "--reference", second), ("exclude", key)), []),
+            (((*add_other_issue, "--reference", second),), [first, second]),
+        ):
+            config.write_bytes(without_entries)
+            records.write_bytes(suggested_both)
+            for command in commands:
+                self.cli(*command)
+            for after_a_sync in (False, True):
+                with self.subTest(commands=commands, after_a_sync=after_a_sync):
+                    if after_a_sync:
+                        self.cli("sync")
+                    suggested = [
+                        shlex.split(line)[-1]
+                        for line in self.cli("review").splitlines()
+                        if "--reference" in shlex.split(line)
+                    ]
+                    self.assertCountEqual(suggested, expected)
+
     def test_the_order_of_search_results_changes_no_file(self):
         self.api.events = [self.api.event(sha=None)]
         self.api.pulls[10] = dict(pr(10), body=self.api.pulls[9]["body"])
