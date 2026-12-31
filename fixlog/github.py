@@ -114,7 +114,7 @@ class GitHub:
     def request_json(self, path, request_description, question=None):
         """GitHub's answer and its headers. A question is sent along as JSON."""
         headers = {
-            "User-Agent": "fixlog/0.1",
+            "User-Agent": "Fixlog/0.1",
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
         }
@@ -350,7 +350,7 @@ def user_id_of(api, login):
     account, _ = api.get("/users/" + login)
     need(
         not isinstance(account, dict) or account.get("type") != "Organization",
-        f'"{login}" is an organization, and fixlog lists one person\'s fixes. Set "user" to that person\'s login.',
+        f'"{login}" is an organization, and Fixlog lists one person\'s fixes. Set "user" to that person\'s login.',
     )
     need(
         isinstance(account, dict)
@@ -763,7 +763,7 @@ def collect(api, config, previous=None):
         if repository in facts_by_repository:
             continue
         if repository not in in_hidden_entries and not is_public(api, repository):
-            # Whatever fixlog found by itself in a repository leaves the log when it turns private, also if it is hidden.
+            # Whatever Fixlog found by itself in a repository leaves the log when it turns private, also if it is hidden.
             for issue in [ref for ref in hidden_credits if ref_parts(ref)[0] == repository]:
                 del hidden_credits[issue]
             continue

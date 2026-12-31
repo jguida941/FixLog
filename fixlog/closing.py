@@ -163,7 +163,7 @@ def mentioned_issues(ref, text):
 def issue_timeline(api, issue):
     """The issue's latest close with its time, the times of the earlier state changes, and the other events.
 
-    The close is None unless it is the issue's one latest state change. An event with a name that fixlog doesn't know is
+    The close is None unless it is the issue's one latest state change. An event with a name that Fixlog doesn't know is
     skipped, because GitHub adds new ones. A malformed event is an error: skipped, it would take a saved credit away.
     """
     repository, _, number = ref_parts(issue)

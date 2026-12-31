@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# publish.sh check    stop unless this checkout is the newest commit of the log's default branch
+# publish.sh check    stop unless this checkout is the newest commit of the log's default branch and fixlog.json is committed
 # publish.sh commit   the same check, then commit and push the two generated files
 set -euo pipefail
 
@@ -9,7 +9,7 @@ lookup_failed() {
 }
 
 git rev-parse --git-dir >/dev/null ||
-  stop "There is no checkout to publish from. Add actions/checkout before fixlog in the workflow."
+  stop "There is no checkout to publish from. Add actions/checkout before Fixlog in the workflow."
 default_branch=${FIXLOG_DEFAULT_BRANCH:-}
 default_branch_ref="refs/heads/$default_branch"
 [[ -n "$default_branch" && "$GITHUB_REF" == "$default_branch_ref" ]] ||

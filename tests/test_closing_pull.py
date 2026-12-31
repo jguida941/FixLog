@@ -336,7 +336,7 @@ class MergeCommits(FixesInCompass):
                 self.save()
                 self.cli("sync")
                 self.assertEqual(self.credited_changes(), {})
-        # In all of an owner's repositories, fixlog looks for the user's fixes only, so it suggests nothing here.
+        # In all of an owner's repositories, Fixlog looks for the user's fixes only, so it suggests nothing here.
         self.assertNotIn("suggestions", self.records())
 
     def test_a_wrong_credit_from_an_earlier_version_goes_away(self):
@@ -504,7 +504,7 @@ class MergeCommits(FixesInCompass):
         self.assertEqual(self.credited_changes(), {f"{COMPASS}#4": merge_commit})
 
     def test_a_merge_with_more_commits_than_github_lists_belongs_to_nobody(self):
-        """GitHub lists 250 commits. With the merge itself, 249 others are all that fixlog can check."""
+        """GitHub lists 250 commits. With the merge itself, 249 others are all that Fixlog can check."""
         for number_of_commits, counts in ((249, True), (250, False)):
             with self.subTest(number_of_commits=number_of_commits):
                 self.setUp()
@@ -682,7 +682,7 @@ class TestsOfAMergeCommit(FixesInCompass):
         sha = pull["merge_commit_sha"]
         test_url = f"https://github.com/{COMPASS}/blob/{sha}/tests/test_needle.py"
         for pull_title in ("Point north", "Fixes #4"):
-            # Before fixlog read titles, the user linked the merge commit and its test by hand.
+            # Before Fixlog read titles, the user linked the merge commit and its test by hand.
             pull["title"] = pull_title
             implementations = (
                 []

@@ -322,7 +322,7 @@ class Closure(unittest.TestCase):
             self.cli("sync", "--changes-only")
         first = json.loads(self.outputs()[0])
         self.assertNotIn("default_tip", first["repos"][REPO])
-        # Someone else's commit closes the issue, so fixlog looks at the change that names it, and credits nothing.
+        # Someone else's commit closes the issue, so Fixlog looks at the change that names it, and credits nothing.
         self.api.issues[4].update(state="closed", state_reason="completed", closed_at=DATE)
         self.api.events = [self.api.event(sha="c" * 40)]
         with patch("fixlog.cli.utc_today", return_value="2026-02-03"):
