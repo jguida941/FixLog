@@ -20,13 +20,13 @@ Each sync takes the same five steps:
 
 ```mermaid
 flowchart TD
-    look["Step 1: Search where<br>your settings say"]
-    collect["Step 2: Collect<br>possible fixes"]
-    choice["Step 3: Take out what<br>you hid or linked"]
-    proof{"Step 4: Is there proof<br>that you fixed it?"}
-    entry["It becomes an<br>entry in your log"]
-    review["It waits in<br>fixlog review"]
-    save["Step 5: Check again,<br>then save"]
+    look["Step 1: Search where your settings say"]
+    collect["Step 2: Collect possible fixes"]
+    choice["Step 3: Take out what you hid or linked"]
+    proof{"Step 4: Is there proof that you fixed it?"}
+    entry["It becomes an entry in your log"]
+    review["It waits in fixlog review"]
+    save["Step 5: Check again, then save"]
     look --> collect --> choice --> proof
     proof -- "Yes" --> entry --> save
     proof -- "No" --> review --> save
