@@ -180,7 +180,7 @@ It changes the files on your computer and pushes nothing. Then it lists the entr
 
 ### `fixlog review`
 
-It prints a ready-made [`add`](GUIDE.md#add-a-fix) command for each possible fix, and for each entry that still needs a title. A possible fix isn't a confirmed one.
+It prints a ready-made [`add`](GUIDE.md#add-a-fix) command for each possible fix, and for each entry that still needs a title. A possible fix isn't a confirmed one. It stays on the list until you link or hide it, or until the issue has a full or partial fix. A reference to another change doesn't remove it.
 
 With `--all`, it also lists your public issues, pull requests and commits that are in no entry and not hidden. With `your-login/*`, [some of them are missing](#all-repositories-of-an-account). An ID stays on that list once it was found, so the list doesn't say that a change is still on a default branch.
 
