@@ -11,7 +11,6 @@ from fixlog.themes import THEMES
 from fixlog.workflow_settings import SETTING_PARSERS
 from tests import test_cli as fixture
 from tests.fake_github import FakeGitHub
-from tests.test_charts import color_rules
 
 WORKFLOW_PATH = ".github/workflows/fixlog.yml"
 
@@ -187,11 +186,13 @@ class WorkflowSettings(unittest.TestCase):
                     b"**compass** \xc2\xb7 Jan 10, 2026<br>" in self.outputs()[1], value == "list"
                 )
                 self.assertEqual(b"| Date | Project |" in self.outputs()[1], value == "table")
-                cards = list((self.root / "data").glob("card-*.*.svg"))
+                cards = list((self.root / "data").glob("card-*.*-light.svg"))
                 self.assertEqual(len(cards), len(self.counted()) if value == "cards" else 0)
 
     def test_the_workflow_turns_the_charts_on_and_off_and_names_their_theme(self):
-        picture = self.root / "data/fixes-over-time.svg"
+        pictures = [
+            self.root / "data" / f"fixes-over-time-{mode}.svg" for mode in ("light", "dark")
+        ]
         self.on_github("sync")
         without_charts = self.outputs()[1]
         for name, texts, message in (
@@ -216,16 +217,18 @@ class WorkflowSettings(unittest.TestCase):
                 self.on_github("sync", **values)
                 self.assertEqual(self.records()["workflow"]["values"], saved)
                 if theme is None:
-                    self.assertFalse(picture.exists())
+                    self.assertEqual([path for path in pictures if path.exists()], [])
                     self.assertEqual(self.outputs()[1], without_charts)
                     continue
                 self.assertIn(b"<img ", self.outputs()[1])
-                for colors in THEMES[theme].values():
-                    self.assertIn(colors.accent, picture.read_text())
+                for path, colors in zip(pictures, THEMES[theme].values()):
+                    self.assertIn(colors.accent, path.read_text())
 
     def test_the_workflow_sets_colors_as_a_user_types_them(self):
         """The first text is what stands in the file, and the second is what YAML makes of it and GitHub hands over."""
-        picture = self.root / "data/fixes-over-time.svg"
+        light, dark = [
+            self.root / "data" / f"fixes-over-time-{mode}.svg" for mode in ("light", "dark")
+        ]
         for typed, text, colors in (
             ("purple", "purple", ("#8250df", "#a371f7")),
             ('"#0a1f44, #ffd400"', "#0a1f44, #ffd400", ("#0a1f44", "#ffd400")),
@@ -234,8 +237,8 @@ class WorkflowSettings(unittest.TestCase):
             with self.subTest(typed=typed):
                 self.workflow.write_text(workflow_text({"charts": "true", "color": typed}))
                 self.on_github("sync", handed_over=json.dumps({"charts": "true", "color": text}))
-                rules = color_rules(picture.read_text())
-                self.assertEqual((rules["light"]["bar"], rules["dark"]["bar"]), colors)
+                for path, color in zip((light, dark), colors):
+                    self.assertIn(color, path.read_text())
                 self.assertEqual(self.records()["workflow"]["values"]["color"], text)
                 self.cli("check")
                 self.write_fixlog_json(color=text)
