@@ -1,15 +1,20 @@
-"""With "layout": "list" the README gives each entry three short lines instead of a table row."""
+"""With "layout": "list" the README gives each entry three short lines instead of a table row.
+
+The tests for "layout": "cards" are in test_cards.py.
+"""
 
 import json
 from pathlib import Path
 import re
 import unittest
 
-from fixlog.model import Problem, validated_config
-from fixlog.render import render
+from fixlog.model import Problem, picture_colors, validated_config
+from fixlog.pictures import picture_files
+from fixlog.render import MARK, cards, render
 
 ROOT = Path(__file__).resolve().parents[1]
 MADE_UP_LOG, GUIDE = ROOT / "tests/made_up_log", ROOT / "GUIDE.md"
+CARD_IN_GUIDE = ROOT / "examples/card"
 LAMP, COMPASS, PROJECT = [
     f"https://github.com/{name}"
     for name in ("made--up/lamp", "made--up/compass", "also--made-up/project")
@@ -46,7 +51,7 @@ class Layout(unittest.TestCase):
             "**also--made-up/project** · Jan 31, 2026<br>"
             "A page without a title stopped the build<br>"
             f"[Issue #10]({PROJECT}/issues/10) · [PR #11]({PROJECT}/pull/11) · "
-            f"[Regression test]({PROJECT}/blob/{change}/tests/test_titles.py#L5-L9)",
+            f"[Test]({PROJECT}/blob/{change}/tests/test_titles.py#L5-L9)",
             self.listed_entries(),
         )
 
@@ -56,8 +61,8 @@ class Layout(unittest.TestCase):
             "**lamp** · Mar 4, 2026<br>"
             "The lamp stayed on after a power cut<br>"
             f"[Issue #1]({LAMP}/issues/1) · [Commit 111111111]({LAMP}/commit/{change}) · "
-            f"[Regression test]({LAMP}/blob/{change}/tests/test%20power%20%5Bold%5D.py) · "
-            f"[Regression test 2]({LAMP}/blob/{change}/tests/test_power.py#L10-L20)",
+            f"[Test]({LAMP}/blob/{change}/tests/test%20power%20%5Bold%5D.py) · "
+            f"[Test 2]({LAMP}/blob/{change}/tests/test_power.py#L10-L20)",
             self.listed_entries(),
         )
 
@@ -137,20 +142,20 @@ class Layout(unittest.TestCase):
                 "2026-01-30",
                 pull_link,
                 f"[test]({pull_test_url})",
-                f"{pull_link} · [Regression test]({pull_test_url})",
+                f"{pull_link} · [Test]({pull_test_url})",
             ),
             (
                 pull_date,
                 f"{pull_link}, [eeeeeeeee]({commit_url})",
                 f"[test]({pull_test_url}), [test 2]({commit_test_url})",
                 f"{pull_link} · [Commit eeeeeeeee]({commit_url}) · "
-                f"[Regression test]({pull_test_url}) · [Regression test 2]({commit_test_url})",
+                f"[Test]({pull_test_url}) · [Test 2]({commit_test_url})",
             ),
             (
                 "2026-02-01",
                 f"[eeeeeeeee]({commit_url})",
                 f"[test]({commit_test_url})",
-                f"[Commit eeeeeeeee]({commit_url}) · [Regression test]({commit_test_url})",
+                f"[Commit eeeeeeeee]({commit_url}) · [Test]({commit_test_url})",
             ),
         ):
             with self.subTest(commit_date=commit_date):
@@ -206,7 +211,7 @@ class Layout(unittest.TestCase):
         )
         self.assertNotIn("example.com", self.readme(layout="list"))
 
-    def test_the_guide_shows_one_fix_as_a_table_and_as_a_list_the_way_fixlog_writes_them(self):
+    def use_the_fix_that_the_guide_shows(self):
         repository = "jguida941/dijkstra-dashboard"
         issue, pull = f"{repository}#6", f"{repository}!16"
         merge_commit = "c9d1b4b1716781076e5abb51271a5fe4b579dd98"
@@ -239,6 +244,9 @@ class Layout(unittest.TestCase):
                 pull: {**facts, "state": "merged-default", "sha": merge_commit},
             },
         }
+
+    def test_the_guide_shows_one_fix_in_every_layout_the_way_fixlog_writes_it(self):
+        self.use_the_fix_that_the_guide_shows()
         guide = GUIDE.read_text(encoding="utf-8")
         [section] = re.findall(r"(?ms)^### More about `layout`\n(.+?)^### ", guide)
         [table] = re.findall(r"(?ms)^\*\*`layout: table`\*\*.+?\n\n(\|.+?)\n\n", section)
@@ -246,11 +254,27 @@ class Layout(unittest.TestCase):
         self.assertIn(f"## History\n\n{table}\n\n<details>", self.readme(layout="table"))
         self.assertEqual([entry], self.listed_entries())
         self.assertIn(table.splitlines()[-1], (ROOT / "README.md").read_text(encoding="utf-8"))
+        [shown_card] = re.findall(r"(?ms)^\*\*`layout: cards`\*\*.+?\n\n(<a .+?)\n\n", section)
+        self.assertIn(
+            f"## History\n\n{shown_card.replace('examples/card/', 'data/')}\n\n<details>",
+            self.readme(layout="cards"),
+        )
+        config = validated_config({**self.config, "layout": "cards"})
+        [card] = cards(config, self.snapshot)
+        self.assertEqual(
+            {f"data/{path.name}": path.read_text("utf-8") for path in CARD_IN_GUIDE.iterdir()},
+            {
+                path.as_posix(): f"{MARK}\n{svg}"
+                for path, svg in picture_files(card, picture_colors(config)).items()
+            },
+        )
 
     def test_another_layout_is_refused(self):
-        for value in ("grid", "List", "", "table ", None, True, ["list"], {}):
+        for value in ("grid", "List", "card", "", "table ", None, True, ["list"], {}):
             with self.subTest(value=value):
-                with self.assertRaisesRegex(Problem, '^The "layout" must be "table" or "list".$'):
+                with self.assertRaisesRegex(
+                    Problem, '^The "layout" must be "table", "list" or "cards".$'
+                ):
                     self.readme(layout=value)
 
 

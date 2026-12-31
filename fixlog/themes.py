@@ -1,8 +1,8 @@
-"""The colors of the charts.
+"""The colors of the charts and the cards. The accent colors the bars of a chart and the project of a card.
 
 A log can change single colors with the settings in COLOR_SETTINGS. To add a theme, copy one of these under a new name
-and change its colors. Its name is then a value of the setting "theme", and the tests check that its text and bars can
-be read on its background.
+and change its colors. Its name is then a value of the setting "theme", and the tests check that its text and accent
+can be read on its background.
 """
 
 import re
@@ -14,7 +14,7 @@ class Colors(NamedTuple):
     border: str
     text: str
     secondary_text: str
-    bars: str
+    accent: str
 
 
 # A reader of the README sees the light or the dark colors, as set for their GitHub account.
@@ -25,14 +25,14 @@ THEMES = {
             border="#d1d9e0",
             text="#1f2328",
             secondary_text="#59636e",
-            bars="#0969da",
+            accent="#0969da",
         ),
         "dark": Colors(
             background="#0d1117",
             border="#3d444d",
             text="#f0f6fc",
             secondary_text="#9198a1",
-            bars="#4493f8",
+            accent="#4493f8",
         ),
     },
     "tokyo-night": {
@@ -41,14 +41,14 @@ THEMES = {
             border="#cbd0e6",
             text="#343b58",
             secondary_text="#5a638c",
-            bars="#7847bd",
+            accent="#7847bd",
         ),
         "dark": Colors(
             background="#1a1b26",
             border="#3b4261",
             text="#c0caf5",
             secondary_text="#9aa5ce",
-            bars="#bb9af7",
+            accent="#bb9af7",
         ),
     },
 }
@@ -56,7 +56,7 @@ THEMES = {
 # Each setting for a color, and the color of the theme that it replaces. A message proposes the first one that helps,
 # so the background stands last: whoever chose one wants to keep it.
 COLOR_SETTINGS = {
-    "color": "bars",
+    "color": "accent",
     "text_color": "text",
     "secondary_text_color": "secondary_text",
     "border_color": "border",
@@ -75,8 +75,8 @@ COLOR_WORDS = {
     "gray": ("#59636e", "#9198a1"),
 }
 
-# Below these contrasts with the background, a part of a chart can hardly be seen.
-LEAST_CONTRASTS = {"bars": 1.5, "text": 3, "secondary_text": 3}
+# Below these contrasts with the background, a part of a picture can hardly be seen.
+LEAST_CONTRASTS = {"accent": 1.5, "text": 3, "secondary_text": 3}
 
 
 def light_and_dark(value):
@@ -105,7 +105,7 @@ def contrast(color, background):
 
 
 def hidden_part(colors):
-    """The first part of a chart that can hardly be seen in these colors, or None."""
+    """The first part of a picture that can hardly be seen in these colors, or None."""
     for part, least in LEAST_CONTRASTS.items():
         if contrast(getattr(colors, part), colors.background) < least:
             return part

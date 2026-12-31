@@ -367,7 +367,7 @@ class Themes(unittest.TestCase):
                     background = colors.background
                     self.assertGreaterEqual(self.contrast(colors.text, background), 4.5)
                     self.assertGreaterEqual(self.contrast(colors.secondary_text, background), 4.5)
-                    self.assertGreaterEqual(self.contrast(colors.bars, background), 3)
+                    self.assertGreaterEqual(self.contrast(colors.accent, background), 3)
                     self.assertTrue(self.luminance(colors.border) >= 0)
             self.assertGreater(
                 self.luminance(modes["light"].background), self.luminance(modes["dark"].background)
@@ -610,7 +610,7 @@ class ChartFiles(unittest.TestCase):
         for path, picture, mode in zip(OVER_TIME, pictures, ("light", "dark")):
             colored = (self.root / path).read_text()
             self.assertNotEqual(colored.encode(), picture)
-            self.assertIn(THEMES["tokyo-night"][mode].bars, colored)
+            self.assertIn(THEMES["tokyo-night"][mode].accent, colored)
 
     def test_colors_of_your_own_change_the_pictures_and_not_the_readme(self):
         self.save_settings(charts=True)
@@ -627,7 +627,7 @@ class ChartFiles(unittest.TestCase):
         for path, picture in zip((*OVER_TIME, *BY_PROJECT), pictures):
             mode, position = ("dark", 1) if "dark" in path.name else ("light", 0)
             theme = THEMES["github"][mode]
-            for old, name in ((theme.bars, "color"), (theme.background, "background_color")):
+            for old, name in ((theme.accent, "color"), (theme.background, "background_color")):
                 self.assertIn(old, picture)
                 picture = picture.replace(old, colors[name].split(", ")[position])
             self.assertEqual((self.root / path).read_text(), picture)

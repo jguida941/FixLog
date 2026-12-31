@@ -51,10 +51,10 @@ You don't need any of them. With all of them, except for [four more colors](#col
 | `months` | How many calendar months the README lists, such as `12`. The current month counts as one. | All of them |
 | `issue_titles` | `true` to show the title that an issue has on GitHub, for each fix that Fixlog found by itself. A title you typed stays. | `Public issue #42` and the like |
 | `skip_if_all_commits_by_others` | `true` to leave out a fix if other accounts wrote every commit in your pull request, such as a coding agent with a GitHub account of its own. This goes for the fixes that Fixlog found by itself. | It counts for you, because you opened the pull request |
-| `layout` | `list` to give each fix three short lines instead of a table row: its project and date, its title, and its links | `table` |
+| `layout` | `list` to give each fix three short lines instead of a table row: its project and date, its title, and its links. `cards` to give each fix a picture of its own that opens the bug. See [More about `layout`](#more-about-layout). | `table` |
 | `charts` | `true` to show your fixes over time and by project in pictures above the list | No pictures |
-| `theme` | The colors of the charts: `github` or `tokyo-night` | `github` |
-| `color` | Your own color for the bars in the charts, by name such as `purple`, or by code and in quotes such as `"#8250df"`. See [Colors of your own](#colors-of-your-own). | The theme's color |
+| `theme` | The colors of the charts and the cards: `github` or `tokyo-night` | `github` |
+| `color` | Your own color for the bars in the charts and the project names on the cards, by name such as `purple`, or by code and in quotes such as `"#8250df"`. See [Colors of your own](#colors-of-your-own). | The theme's color |
 | `since` | The first day to look for fixes, such as `2026-01-31` | No limit |
 | `user` | The GitHub login of the person whose fixes are listed | The account that owns the log |
 
@@ -93,7 +93,7 @@ A pull request belongs to the person who opened it. If you open one for a coding
 
 ### More about `layout`
 
-This is the same fix in both looks.
+This is the same fix in all three looks.
 
 **`layout: table`** is also what you get if you leave the setting out:
 
@@ -103,11 +103,23 @@ This is the same fix in both looks.
 
 **`layout: list`** gives it three short lines:
 
-> **dijkstra-dashboard** · Dec 16, 2026<br>A\* could select a more expensive route at small coordinate scales<br>[Issue #6](https://github.com/jguida941/dijkstra-dashboard/issues/6) · [PR #16](https://github.com/jguida941/dijkstra-dashboard/pull/16) · [Regression test](https://github.com/jguida941/dijkstra-dashboard/blob/c9d1b4b1716781076e5abb51271a5fe4b579dd98/tests/core/test_astar_order.py#L27-L44)
+> **dijkstra-dashboard** · Dec 16, 2026<br>A\* could select a more expensive route at small coordinate scales<br>[Issue #6](https://github.com/jguida941/dijkstra-dashboard/issues/6) · [PR #16](https://github.com/jguida941/dijkstra-dashboard/pull/16) · [Test](https://github.com/jguida941/dijkstra-dashboard/blob/c9d1b4b1716781076e5abb51271a5fe4b579dd98/tests/core/test_astar_order.py#L27-L44)
 
 [This example](examples/gvanrossum-mypy/README.md) is a whole page with `layout: list`.
 
-If a bug has no finished fix yet, both show a [label](HOW-IT-WORKS.md#what-each-label-means) such as `Proposed` or `Reverted` in place of the fix.
+**`layout: cards`** gives it a picture of its own, and a click on the picture opens the bug:
+
+<a href="https://github.com/jguida941/dijkstra-dashboard/issues/6"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/card/card-jguida941.dijkstra-dashboard.issue-6-dark.svg"><img src="examples/card/card-jguida941.dijkstra-dashboard.issue-6-light.svg" width="408" alt="dijkstra-dashboard, Dec 16, 2026: A* could select a more expensive route at small coordinate scales (PR #16 · Test linked)"></picture></a>
+
+If a bug has no finished fix yet, all three show a [label](HOW-IT-WORKS.md#what-each-label-means) such as `Proposed` or `Reverted` in place of the fix.
+
+More about the cards:
+
+- **The other links:** a picture can hold only one link. The links to the changes and the tests are below the cards, under **Show source links and notes**.
+- **`Test linked`** means that somebody [linked a test](#link-a-test-or-a-commit) to the fix. Fixlog doesn't run it.
+- **Long titles** end with `…` if they don't fit on two lines. The notes below the cards have the whole title.
+- **With or without charts:** `layout` and [`charts`](#more-about-charts) don't depend on each other. You can show the cards, the charts, both or neither.
+- **The files:** Fixlog keeps two pictures for each listed fix in your log's `data` folder, one for light and one for dark mode. It removes them when the fix leaves the list, or all of them when you choose another layout. If you have hundreds of fixes, [`months`](#more-about-months) keeps the README short.
 
 ### More about `charts`
 
@@ -122,12 +134,12 @@ This one is from the [example page](examples/gvanrossum-mypy/README.md):
 
 - **What they count:** the fixes that your list shows, so [`months`](#more-about-months) shortens the charts too. Each one counts in the month of its date in the list.
 - **Monthly activity:** the small table at the end of your README is left out, because the first picture shows the same fixes.
-- **`theme`** picks the colors. Every theme has light and dark ones, and GitHub shows the ones that fit the reader's own setting. Without `charts: true`, a theme or a color does nothing.
+- **`theme`** picks the colors. Every theme has light and dark ones, and GitHub shows the ones that fit the reader's own setting. They are also the colors of [`layout: cards`](#more-about-layout). Without charts and cards, a theme or a color does nothing.
 - **The files:** Fixlog keeps the pictures in your log's `data` folder and updates them together with the README. It removes them when you turn the charts off.
 
 ### Colors of your own
 
-To change the color of the bars, add one line below `charts: true`:
+To change the color of the bars, and of the project names on the [cards](#more-about-layout), add one line. This is how it looks with the charts:
 
 ```yaml
     with:
@@ -143,8 +155,8 @@ You can change the other colors in the same way. What you leave out keeps the co
 
 | Setting | What it colors |
 |---|---|
-| `text_color` | The titles, the numbers and the names of projects |
-| `secondary_text_color` | The small text, such as the months |
+| `text_color` | The titles, the numbers and the names of projects in the charts |
+| `secondary_text_color` | The small text, such as the months and the dates |
 | `border_color` | The frame and the line under the bars |
 | `background_color` | The background |
 

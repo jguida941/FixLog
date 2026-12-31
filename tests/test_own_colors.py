@@ -4,17 +4,17 @@ import itertools
 import re
 import unittest
 
-from fixlog.model import Problem, chart_colors, validated_config
+from fixlog.model import Problem, picture_colors, validated_config
 from fixlog.themes import COLOR_SETTINGS, COLOR_WORDS, THEMES
 from tests import test_charts
 
-LEAST_CONTRAST = {"bars": 1.5, "text": 3, "secondary_text": 3}
+LEAST_CONTRAST = {"accent": 1.5, "text": 3, "secondary_text": 3}
 contrast = test_charts.Themes().contrast
 
 
 def colors_with(**settings):
     config = {"version": 1, "user": "octo", "repositories": [], "entries": [], "exclude": []}
-    return chart_colors(validated_config({**config, **settings}))
+    return picture_colors(validated_config({**config, **settings}))
 
 
 def refusal_of(**settings):
@@ -45,13 +45,13 @@ class OwnColors(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 colors = colors_with(color=text)
-                self.assertEqual((colors["light"].bars, colors["dark"].bars), (light, dark))
+                self.assertEqual((colors["light"].accent, colors["dark"].accent), (light, dark))
 
     def test_each_setting_changes_its_own_color_and_no_other(self):
         self.assertEqual(
             COLOR_SETTINGS,
             {
-                "color": "bars",
+                "color": "accent",
                 "background_color": "background",
                 "border_color": "border",
                 "text_color": "text",
@@ -87,7 +87,7 @@ class OwnColors(unittest.TestCase):
         for word, theme_name in itertools.product(COLOR_WORDS, THEMES):
             for mode, colors in colors_with(theme=theme_name, color=word).items():
                 with self.subTest(word=word, theme=theme_name, mode=mode):
-                    self.assertGreaterEqual(contrast(colors.bars, colors.background), 4.5)
+                    self.assertGreaterEqual(contrast(colors.accent, colors.background), 4.5)
 
     def test_anything_else_is_refused_with_the_words_and_an_example(self):
         for value in (
@@ -150,7 +150,7 @@ class OwnColors(unittest.TestCase):
                 self.assertIsNone(refusal_of(**{**settings, name: value}))
         self.assertEqual(
             refusal_of(color="#ffd400"),
-            "In light mode, the bars of the charts can hardly be seen: #ffd400 on #ffffff. "
+            'In light mode, the "color" #ffd400 can hardly be seen on the "background_color" #ffffff. '
             'Set "color" to "#0969da, #ffd400", for example. The first color is for light mode, the second for dark.',
         )
 
