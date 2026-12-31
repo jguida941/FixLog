@@ -42,7 +42,7 @@ permissions:
 
 jobs:
   fixlog:
-    uses: jguida941/fixlog/.github/workflows/fixlog.yml@42780cc68fa368626a67ca58b2856d5db3508239
+    uses: jguida941/fixlog/.github/workflows/fixlog.yml@c79e2c34d86583d95c8673737354e8536bb21979
     with:
       bug_labels: bug
 ```
