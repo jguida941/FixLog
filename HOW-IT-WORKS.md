@@ -241,7 +241,8 @@ The two rules handle uncertainty differently. **Merge attribution** gives no cre
 | --- | --- |
 | Link a full fix (`--full`), link a partial contribution (`--partial`), or hide the entry | Your decision replaces the automatic link. |
 | Add a title, description, or a reference to a **different** change | The automatic link remains eligible to count. |
-| Classify the **same** issue and change with `--reference` | That pair can’t receive automatic credit or appear as a suggestion. A different change can still qualify. |
+| Classify the **same** issue and change with `--reference` | That pair can’t receive automatic credit or appear as a suggestion. For a pull request, this includes the commit that it was merged as. A reference to only that commit leaves the pull request eligible. A different change can still qualify. |
+| Hide only a pull request | It can’t receive automatic credit or appear as a suggestion, and neither can the commit that it was merged as. After a rebase merge, that is only the last commit. A different change can still qualify. |
 
 ### When automatic links expire
 
@@ -339,7 +340,7 @@ For each potential fix and each entry missing a title, Fixlog prints an editable
 
 Fill in the empty title. Suggested links use `--reference` until you explicitly choose `--full`. Review also flags stale test paths. A test link stays valid only while a credited change matches its saved revision. A pull request and its merge commit can share that revision. Fixlog doesn’t run the test.
 
-A suggestion stays in review until you link or hide it, the issue receives a full or partial fix, the [commit-author filter](#if-others-wrote-every-commit) leaves out its fix, the candidate falls outside [`since`](#what-since-leaves-out), or a sync no longer finds the reference. A `--reference` link removes that specific pair from suggestions. References to other changes leave it in place.
+A suggestion stays in review until you link or hide it, the issue receives a full or partial fix, the [commit-author filter](#if-others-wrote-every-commit) leaves out its fix, the candidate falls outside [`since`](#what-since-leaves-out), or a sync no longer finds the reference. A `--reference` link removes that specific pair from suggestions, and for a pull request also the commit that it was merged as. References to other changes leave it in place.
 
 `fixlog review --all` also lists public issues, pull requests, and commits of yours that are neither hidden themselves nor part of a visible entry. [Account-wide discovery](#all-repositories-of-an-account) can omit some results. Previously discovered IDs can persist outside the search window while the repository remains in scope and the IDs aren’t excluded. A listed ID doesn’t establish that the default branch still contains the change.
 

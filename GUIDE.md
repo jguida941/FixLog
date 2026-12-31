@@ -218,7 +218,7 @@ fixlog exclude 'example/project#42' --undo
 At the next sync, Fixlog looks at a hidden fix again and shows it if it still counts, even if it is older than [`since`](#change-a-setting).
 
 - **Without the command:** you can do this on GitHub's website too. Add the ID to `exclude` in [`fixlog.json`](#edit-fixlogjson-by-hand). If your log has no such file, create it with this one line: `{"version": 1, "entries": [], "exclude": ["example/project#42"]}`
-- **Hide the issue, not only its pull request or commit.** Otherwise the entry can come back at the next sync, with the other one as the fix.
+- **Hide the issue, not only its commit.** Otherwise the entry can come back at the next sync, with its pull request as the fix. Hiding only the pull request covers the commit that it was merged as too, but the issue can still count for another change of yours.
 - **A suggestion of `fixlog review`:** you can hide it in the same way. In `fixlog review --all`, an issue, its pull request and its commits each have a line of their own, so hide each one.
 - **A change that an entry of yours links:** first hide that entry, or take the link out of `fixlog.json`.
 
