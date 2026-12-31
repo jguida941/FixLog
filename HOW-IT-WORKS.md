@@ -175,7 +175,7 @@ It changes the files on your computer and pushes nothing. Then it lists the entr
 
 - A new title or another `layout` changes the README, but not this day.
 - New commits in your projects alone don't cause a save, unless FixLog had saved no commit for that branch yet.
-- If only the list of `fixlog review --all` grew, the daily run saves nothing. So a new issue or commit by itself makes no commit in your log. That list is saved with the next change, in the next month, or when you run `fixlog sync` yourself.
+- If only the list of `fixlog review --all` grew, the daily run saves nothing. So a new issue or commit by itself makes no commit in your log. That list is saved with the next change, also if only a setting changed, in the next month, or when you run `fixlog sync` yourself.
 - A log from an older FixLog still works, but may show no date until its next sync.
 
 ### `fixlog review`
