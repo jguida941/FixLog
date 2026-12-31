@@ -932,6 +932,26 @@ class Run(unittest.TestCase):
                 )
                 path.write_text(content)
 
+    def test_a_readme_written_by_hand_during_a_sync_is_kept(self):
+        original_get = self.api.get
+
+        def write_a_readme_and_get(github_path):
+            (self.root / "README.md").write_text("My own README\n")
+            return original_get(github_path)
+
+        for already_synced in (False, True):
+            with self.subTest(already_synced=already_synced):
+                if already_synced:
+                    (self.root / "README.md").unlink()
+                    self.cli("sync")
+                    (self.root / "README.md").unlink()
+                records = self.root / "data/records.json"
+                before = records.read_bytes() if already_synced else None
+                with patch.object(self.api, "get", side_effect=write_a_readme_and_get):
+                    self.assertIn("non-generated README", self.cli("sync", rc=2))
+                self.assertEqual((self.root / "README.md").read_text(), "My own README\n")
+                self.assertEqual(records.read_bytes() if records.exists() else None, before)
+
     def test_corrupt_snapshot_is_not_described_as_missing(self):
         self.cli("sync")
         (self.root / "data/records.json").write_text("{")
