@@ -73,6 +73,55 @@ class Months(unittest.TestCase):
                 self.sync(months=months)
                 self.assertEqual(self.listed_issues(), expected)
 
+    def test_twelve_months_are_one_calendar_year(self):
+        self.sync(months=12, on="2026-12-31")
+        self.assertEqual(self.listed_issues(), [3, 4, 5])
+        self.sync(months=13, on="2026-12-31")
+        self.assertEqual(self.listed_issues(), [2, 3, 4, 5])
+
+    def test_one_month_lists_the_whole_saved_check_month_and_no_later_months(self):
+        self.fix(6, "2026-04-01")
+        for layout in ("table", "list"):
+            with self.subTest(layout=layout):
+                self.sync(months=1, on="2026-02-01", layout=layout)
+                self.assertEqual(self.listed_issues(), [4])
+                self.assertIn(
+                    "has **1 recorded fix** since 2026-02-01 across 1 public project, and 6 in all.",
+                    self.readme(),
+                )
+                self.assertNotIn("### Monthly activity", self.readme())
+
+                self.save_settings(layout=layout)
+                self.cli("build")
+                self.assertEqual(self.listed_issues(), [1, 2, 3, 4, 5, 6])
+
+    def test_the_months_across_new_year_end_at_the_saved_check_month(self):
+        for layout in ("table", "list"):
+            with self.subTest(layout=layout):
+                self.sync(months=3, on="2026-01-01", layout=layout)
+                self.assertEqual(self.listed_issues(), [1, 2, 3])
+                self.assertIn("has **3 recorded fixes** since 2025-11-01", self.readme())
+                self.assertEqual(
+                    re.findall(r"^\| (\d{4}-\d\d) \| 1 \|", self.readme(), re.MULTILINE),
+                    ["2026-01", "2025-12", "2025-11"],
+                )
+
+    def test_a_list_that_starts_before_the_year_1000_has_every_fix_of_its_months(self):
+        self.fix(6, "0999-11-30")
+        self.fix(7, "0999-12-31")
+        self.fix(8, "1000-01-01")
+        self.sync(months=2, on="1000-01-31")
+        self.assertEqual(self.listed_issues(), [7, 8])
+        self.assertIn("has **2 recorded fixes** since 0999-12-01", self.readme())
+
+    def test_a_list_longer_than_the_calendar_starts_in_january_of_the_year_1(self):
+        self.fix(6, "0001-01-01")
+        for checked in ("0001-02-28", "0100-11-30", "0100-12-31"):
+            with self.subTest(checked=checked):
+                self.sync(months=1200, on=checked)
+                self.assertEqual(self.listed_issues(), [6])
+                self.assertIn("has **1 recorded fix** since 0001-01-01", self.readme())
+
     def test_the_readme_moves_on_with_the_month_of_the_saved_check_and_not_before(self):
         self.sync(months=1, on="2026-03-20")
         march = self.outputs()
@@ -123,13 +172,42 @@ class Months(unittest.TestCase):
             ["2026-03", "2026-02", "2026-01"],
         )
 
-    def test_a_readme_without_a_fix_in_these_months_says_that_there_are_older_ones(self):
-        self.sync(months=1, on="2026-05-02")
-        readme = self.readme()
-        self.assertIn("has **0 recorded fixes** since 2026-05-01", readme)
-        self.assertIn("and 5 in all.", readme)
-        self.assertIn("Nothing to list since 2026-05-01.", readme)
-        self.assertNotIn("No bugs listed yet", readme)
+    def test_no_part_of_the_readme_shows_an_entry_from_after_the_month_of_the_saved_check(self):
+        self.github.add_issue(COMPASS, 6, by="octo", at="2026-04-02T12:00:00Z")
+        unfinished = {"issue": f"{COMPASS}#6", "title": "The lid is loose", "implementations": []}
+        self.github.add_repository("octo/lamp")
+        self.github.add_issue("octo/lamp", 1, by="octo", at="2026-04-01T12:00:00Z")
+        self.github.add_commit("octo/lamp", "octo", "Fixes #1", at="2026-04-03T12:00:00Z")
+        self.sync(months=3, on="2026-02-01", entries=[unfinished])
+        self.assertIn(
+            "has **3 recorded fixes** since 2025-12-01 across 1 public project, and 6 in all.",
+            self.readme(),
+        )
+        self.assertEqual(self.listed_issues(), [2, 3, 4])
+        notes = self.readme().split("<details>")[1]
+        self.assertEqual(re.findall(r"### Public issue \\#(\d+)", notes), ["4", "3", "2"])
+        self.assertEqual(
+            re.findall(r"^\| (\d{4}-\d\d) \| 1 \|", notes, re.MULTILINE),
+            ["2026-02", "2026-01", "2025-12"],
+        )
+
+    def test_a_readme_without_a_fix_in_these_months_says_how_to_list_every_fix(self):
+        for checked, when in (("2026-05-02", "older"), ("2025-10-01", "later")):
+            with self.subTest(fixes=when):
+                self.sync(months=1, on=checked)
+                readme = self.readme()
+                self.assertIn(f"has **0 recorded fixes** since {checked[:7]}-01", readme)
+                self.assertIn("and 5 in all.", readme)
+                self.assertIn(
+                    "Nothing to list in these months. The records keep every entry, "
+                    'and without "months" the README lists them all.',
+                    readme,
+                )
+                self.assertNotIn("No bugs listed yet", readme)
+
+                self.save_settings()
+                self.cli("build")
+                self.assertEqual(self.listed_issues(), [1, 2, 3, 4, 5])
 
     def test_a_new_log_without_any_fix_says_so_with_the_setting_too(self):
         self.github.issues.clear()

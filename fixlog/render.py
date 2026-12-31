@@ -82,15 +82,19 @@ def first_listed_month(config, snapshot):
     if "months" not in config or "checked" not in snapshot:
         return None
     year, month, _ = map(int, snapshot["checked"].split("-"))
-    first_month_number = 12 * year + month - config["months"]
-    return f"{first_month_number // 12}-{first_month_number % 12 + 1:02}"
+    # January of the year 1 has the number 12. No date is earlier.
+    first_month_number = max(12, 12 * year + month - config["months"])
+    return f"{first_month_number // 12:04}-{first_month_number % 12 + 1:02}"
 
 
 def render(config, snapshot, has_fixlog_json=True):
     """The README. A log without fixlog.json has its settings in the workflow file, so the README links that one."""
     all_rows = history_rows(config, snapshot)
     first_month = first_listed_month(config, snapshot)
-    rows = [row for row in all_rows if first_month is None or row.date[:7] >= first_month]
+    rows = all_rows
+    if first_month is not None:
+        last_month = snapshot["checked"][:7]
+        rows = [row for row in all_rows if first_month <= row.date[:7] <= last_month]
     settings_link = (
         "[Records](fixlog.json)"
         if has_fixlog_json
@@ -116,8 +120,8 @@ def render(config, snapshot, has_fixlog_json=True):
         lines += monthly_activity(rows)
     elif all_rows:
         lines.append(
-            f"Nothing to list since {first_month}-01. The records keep the older entries, "
-            'and a higher "months" lists them again.'
+            "Nothing to list in these months. The records keep every entry, "
+            'and without "months" the README lists them all.'
         )
     else:
         lines.append(
