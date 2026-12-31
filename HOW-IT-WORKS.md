@@ -103,7 +103,7 @@ Fixlog rechecks visible manual and automatic entries regardless of age. Updating
 
 ### All repositories of an account
 
-`your-login/*` includes current and future public repositories owned by that user or organization, excluding forks and private repositories. Fixlog searches the account in one pass. Apart from the commit lookups in the table below, it then reads only repositories where one of your changes references an issue or that a visible manual entry names. A manual entry can also name a fork.
+`your-login/*` includes current and future public repositories owned by that user or organization, excluding forks and private repositories. Fixlog searches the account in one pass. Apart from the commit lookups in the table below, it then reads a repository only if one of your changes references an issue there, an earlier sync found an entry there, or a visible manual entry names it. A manual entry can also name a fork.
 
 | Behavior | Account-wide (`your-login/*`) | Named (`your-login/tool`) |
 | --- | --- | --- |
@@ -149,11 +149,11 @@ All of the following conditions must hold.
 
 When you close an issue manually, GitHub may leave the closing change unspecified. In a **public repository you own**, you can supply that link in a verification comment.
 
-1. Include `Refs #42` in the pull request and in the message of its merge commit, then merge it. GitHub’s timeline names the merge commit only if that message references the issue. Using `Fixes #42` would trigger automatic closure at merge.
+1. Include `Refs #42` in the pull request and in the message of its merge commit, then merge it. GitHub’s timeline names the merge commit only if that message references the issue. With `Fixes #42`, GitHub would close the issue itself once the fix reaches the default branch.
 2. Verify the merged fix and post a comment on the issue.
 3. Close the issue as completed. Leave the verification comment unchanged afterward.
 
-Use the following opening sentence word for word, substituting your branch, commit, and pull request. Only the variations described below it also work. You can put one Markdown heading above it, but nothing else.
+Use the following opening sentence word for word, substituting your branch, commit, and pull request. The only other forms that work are the variations described below it. You can put one Markdown heading above it, but nothing else.
 
 ```markdown
 Verified on `trunk` at [aaaaaaa](https://github.com/example/project/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) after [PR #51](https://github.com/example/project/pull/51).
@@ -199,10 +199,10 @@ Fixlog identifies you by your **numeric GitHub account ID**. Your login, Git nam
 | Your role | Does Fixlog credit you? |
 | --- | --- |
 | You opened the pull request. | Yes, even if others wrote some of the code. |
-| You contributed code to a pull request someone else opened. | No. The pull request belongs to its author. |
+| You contributed code to a pull request someone else opened. | Not for the pull request, which belongs to its author. A commit you wrote in it can still count once it reaches the default branch. |
 | GitHub links the commit’s author to your account. | Yes, subject to the merge rules below. |
 | The commit message names you in `Co-authored-by:`. | No. The trailer alone is insufficient. |
-| You merged someone else’s pull request. | No, if GitHub or the merge message identifies that pull request. This holds even if GitHub lists you as the merge commit’s author. |
+| You merged someone else’s pull request. | No, if GitHub or the merge message identifies that pull request, as the steps below explain. This holds even if GitHub lists you as the merge commit’s author. |
 | You commented on the issue, received an assignment, or closed it. | None of these actions establishes authorship. |
 
 ### Merge attribution
@@ -227,7 +227,7 @@ With [`skip_if_all_commits_by_others: true`](GUIDE.md#more-about-skip_if_all_com
 
 Fixlog ignores merge commits within the set it examines. It keeps the fix if no other commits remain, GitHub can’t associate a commit with an account, or the list may be incomplete. For a pull request, 250 or more returned commits trigger this safeguard. For a direct merge comparison, the reported total must exceed 250, including the merge itself.
 
-The two rules handle uncertainty differently. **Merge attribution** gives no credit when it can’t settle whose work was merged. **The optional filter** requires evidence to remove credit already assigned.
+The two rules handle uncertainty differently. **Merge attribution** gives no credit when a pull request was merged and it can’t settle whose work that was. **The optional filter** requires evidence to remove credit already assigned.
 
 - **Squashing into `dev`.** GitHub identifies the pull request opener as the author of the squash commit. Fixlog uses that attribution when `dev` merges. A regular merge preserves individual commit authors.
 - **Manual full fixes.** The filter skips changes you linked with `--full`.
@@ -261,11 +261,11 @@ Hidden automatic links wait until you unhide them before revalidation. If requir
 | Automatic fix with details in `fixlog.json`, such as a custom title or linked test | The entry remains when the automatic link expires. It no longer counts and shows **Reported** if you opened the issue or **No attributable implementation** otherwise. |
 | Manually linked fix | The entry keeps its fix. The notes indicate that the issue reopened. |
 
-**Editing a closing reference.** Changing `Fixes #42` to `Partly fixes #42` doesn’t remove the entry if GitHub identified your pull request or commit as the closing change and a sync has already counted the fix. Link the change with `--partial` to stop counting it.
+**Editing a closing reference.** Changing `Fixes #42` to `Partly fixes #42` doesn’t remove the entry if GitHub identified your pull request or commit as the closing change and a sync has already counted the fix. Link the change with `--partial` to stop counting it, and add a `--title` if the entry isn’t in `fixlog.json` yet.
 
 ### Removing a repository from your settings
 
-Removing a repository removes its automatic entries from the log. This reflects your chosen scope and says nothing about whether those fixes occurred. Remove your manual entries and exclusions for that repository too, or Fixlog will stop when it encounters them. Previously published entries remain in Git history.
+Removing a repository removes its automatic entries from the log, unless `your-login/*` still covers it. This reflects your chosen scope and says nothing about whether those fixes occurred. If nothing in your settings covers it any more, remove your manual entries and exclusions for it too, or Fixlog will stop when it encounters them. Previously published entries remain in Git history.
 
 ## What each label means
 
@@ -278,7 +278,7 @@ When several changes belong to one entry, **the lowest rank number wins**. Rank 
 | **Merged** | Your pull request merged and the default branch contains it. | Yes | 1 |
 | **On default branch** | The default branch contains your commit. | Yes | 1 |
 | **Partial contribution** | Your change is on the default branch and you linked it with `--partial`. | No | 2 |
-| **In fork** | The linked change is on the default branch of a fork, which is a copy of a project. If the original project also contains it, link it there yourself. Fixlog won’t search for that copy. This label doesn’t describe a pull request from a fork into the original project. | No | 3 |
+| **In fork** | The linked change is on the default branch of a fork, which is a copy of a project. If the original project also contains it, link it there yourself. Fixlog won’t look for it there. This label doesn’t describe a pull request from a fork into the original project. | No | 3 |
 | **In another repository** | The change is on the default branch of a different repository. Its presence there doesn’t establish adoption by the issue’s project. | No | 3 |
 | **Merged into another branch** | Your pull request merged into a non-default branch, and the default branch doesn’t contain its merge commit. | No | 4 |
 | **Historical merge only** | Your pull request merged into the default branch, but the branch no longer contains it, for example after a reset. | No | 4 |
@@ -326,7 +326,7 @@ A local sync updates files without pushing them. It lists entries that newly cou
 | --- | --- |
 | GitHub evidence changed or a new UTC month began | Saves the complete check and updates the date. |
 | Only a custom title or `layout` changed | Updates the README and retains the saved date. The records also keep a `layout` that comes from the workflow. With `issue_titles: true`, a new GitHub title, or a custom title that replaces one, changes the records and the date too. |
-| Only new commits by others appeared in tracked projects | Saves nothing unless the records lack a default-branch commit for that project. |
+| Only new commits by others appeared in tracked projects | Saves nothing, unless this is the first sync to compare one of your changes with that project’s default branch. |
 | Only the `fixlog review --all` inventory changed | The daily run skips publication. A new issue or commit alone won’t create a log commit. Fixlog saves the inventory with the next change, at the next month boundary, or when you run `fixlog sync` manually. A workflow settings change can also refresh the inventory without advancing the check date. |
 
 **Older logs without a saved membership list** can establish a baseline. Logs containing retired independent attestations need [migration](GUIDE.md#upgrade-an-older-log). Other older logs still work. The date may be absent until the first sync after upgrading. That sync records the currently counted entries as a baseline and reports no individual changes because it lacks a previous list for comparison.
@@ -337,9 +337,9 @@ For each potential fix and each entry missing a title, Fixlog prints an editable
 
 Fill in the empty title. Suggested links use `--reference` until you explicitly choose `--full`. Review also flags stale test paths. A test link stays valid only while a credited change matches its saved revision. A pull request and its merge commit can share that revision. Fixlog doesn’t run the test.
 
-A suggestion stays in review until you link or hide it, the issue receives a full or partial fix, the candidate falls outside [`since`](#what-since-leaves-out), or a sync no longer finds the reference. A `--reference` link removes that specific pair from suggestions. References to other changes leave it in place.
+A suggestion stays in review until you link or hide it, the issue receives a full or partial fix, the [commit-author filter](#if-others-wrote-every-commit) leaves out its fix, the candidate falls outside [`since`](#what-since-leaves-out), or a sync no longer finds the reference. A `--reference` link removes that specific pair from suggestions. References to other changes leave it in place.
 
-`fixlog review --all` also lists public issues, pull requests, and commits of yours that are neither hidden themselves nor part of a visible entry. [Account-wide discovery](#all-repositories-of-an-account) can omit some results. Previously discovered IDs can persist outside the search window while the repository remains in scope and the IDs aren’t excluded. Its presence doesn’t establish that the default branch still contains the change.
+`fixlog review --all` also lists public issues, pull requests, and commits of yours that are neither hidden themselves nor part of a visible entry. [Account-wide discovery](#all-repositories-of-an-account) can omit some results. Previously discovered IDs can persist outside the search window while the repository remains in scope and the IDs aren’t excluded. A listed ID doesn’t establish that the default branch still contains the change.
 
 ### `fixlog today`
 
@@ -381,7 +381,7 @@ Before saving, Fixlog checks that `fixlog.json` and the records still match what
 
 ### Interrupted writes
 
-Fixlog validates the new records and prepares both files before writing. It replaces each file in one operation. An interruption can leave the two files out of sync if it occurs between replacements, even though each file is complete. A killed command also leaves the file `.fixlog.lock`, which blocks the next one. Make sure no other Fixlog command is running, delete that file, and [run `fixlog build`](GUIDE.md#after-an-interrupted-command) to regenerate the README from the saved records.
+Fixlog validates the new records and prepares both files before writing. It replaces each file in one operation. An interruption can leave the two files out of sync if it occurs between replacements, even though each file is complete. A killed command also leaves the file `.fixlog.lock`, which blocks the next command that writes files. Make sure no other Fixlog command is running, delete that file, and [run `fixlog build`](GUIDE.md#after-an-interrupted-command) to regenerate the README from the saved records.
 
 ### Authentication and rate limits
 
@@ -406,7 +406,7 @@ With publishing enabled, the workflow follows these steps.
 3. Recheck the branch. If the remote default branch or its tip no longer matches the checkout, stop without publishing. Start a fresh run on the current branch.
 4. Commit and push the README and records if they changed. With the supplied GitHub token, the resulting push doesn’t trigger another refresh.
 
-**“No generated changes to publish”** means that run found nothing it had to save.
+**“No generated changes to publish”** means the run found nothing it had to save.
 
 GitHub supplies the workflow token for both reading and pushing. You don’t need to create or store one. Publishing requires `contents: write` and checkout credentials. The supplied token can write only to the repository running the workflow, so the schedule belongs in your log repository. Branch rules may require a different publication method.
 
