@@ -73,6 +73,33 @@ class Months(unittest.TestCase):
                 self.sync(months=months)
                 self.assertEqual(self.listed_issues(), expected)
 
+    def test_one_month_lists_the_whole_saved_check_month_and_no_later_months(self):
+        self.fix(6, "2026-04-01")
+        for layout in ("table", "list"):
+            with self.subTest(layout=layout):
+                self.sync(months=1, on="2026-02-01", layout=layout)
+                self.assertEqual(self.listed_issues(), [4])
+                self.assertIn(
+                    "has **1 recorded fix** since 2026-02-01 across 1 public project, and 6 in all.",
+                    self.readme(),
+                )
+                self.assertNotIn("### Monthly activity", self.readme())
+
+                self.save_settings(layout=layout)
+                self.cli("build")
+                self.assertEqual(self.listed_issues(), [1, 2, 3, 4, 5, 6])
+
+    def test_the_months_across_new_year_end_at_the_saved_check_month(self):
+        for layout in ("table", "list"):
+            with self.subTest(layout=layout):
+                self.sync(months=3, on="2026-01-01", layout=layout)
+                self.assertEqual(self.listed_issues(), [1, 2, 3])
+                self.assertIn("has **3 recorded fixes** since 2025-11-01", self.readme())
+                self.assertEqual(
+                    re.findall(r"^\| (\d{4}-\d\d) \| 1 \|", self.readme(), re.MULTILINE),
+                    ["2026-01", "2025-12", "2025-11"],
+                )
+
     def test_the_readme_moves_on_with_the_month_of_the_saved_check_and_not_before(self):
         self.sync(months=1, on="2026-03-20")
         march = self.outputs()

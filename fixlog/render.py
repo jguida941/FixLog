@@ -91,7 +91,10 @@ def render(config, snapshot, has_fixlog_json=True):
     """The README. A log without fixlog.json has its settings in the workflow file, so the README links that one."""
     all_rows = history_rows(config, snapshot)
     first_month = first_listed_month(config, snapshot)
-    rows = [row for row in all_rows if first_month is None or row.date[:7] >= first_month]
+    rows = all_rows
+    if first_month is not None:
+        last_month = snapshot["checked"][:7]
+        rows = [row for row in all_rows if first_month <= row.date[:7] <= last_month]
     settings_link = (
         "[Records](fixlog.json)"
         if has_fixlog_json
