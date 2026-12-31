@@ -91,6 +91,17 @@ class Guide(unittest.TestCase):
         revisions = re.findall(r"jguida941/fixlog\S*@([0-9a-f]{40})", "".join(DOCUMENTS.values()))
         self.assertEqual((len(revisions), len(set(revisions))), (3, 1))
 
+    def test_links_to_a_file_lead_to_one(self):
+        links = [
+            (name, path)
+            for name, text in DOCUMENTS.items()
+            for path in re.findall(r"\]\((?![a-z]+:)([^)#\s]+)", text)
+        ]
+        self.assertGreater(len(links), 40)
+        for name, path in links:
+            with self.subTest(document=name, path=path):
+                self.assertTrue((ROOT / path).is_file())
+
     def test_links_to_a_heading_lead_to_one(self):
         anchors = {name: heading_anchors(text) for name, text in DOCUMENTS.items()}
         links = [

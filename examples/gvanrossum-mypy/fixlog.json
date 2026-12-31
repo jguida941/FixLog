@@ -1,0 +1,14 @@
+{
+  "bug_labels": [
+    "bug"
+  ],
+  "entries": [],
+  "exclude": [],
+  "issue_titles": true,
+  "layout": "list",
+  "repositories": [
+    "python/mypy"
+  ],
+  "user": "gvanrossum",
+  "version": 1
+}

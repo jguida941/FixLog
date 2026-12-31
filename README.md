@@ -10,6 +10,8 @@ Three rows from [a real log](https://github.com/jguida941/bug-fix-history):
 | 2026‑12‑16 | dijkstra-dashboard | [A\* could select a more expensive route at small coordinate scales](https://github.com/jguida941/dijkstra-dashboard/issues/6) | [PR #16](https://github.com/jguida941/dijkstra-dashboard/pull/16) | [test](https://github.com/jguida941/dijkstra-dashboard/blob/c9d1b4b1716781076e5abb51271a5fe4b579dd98/tests/core/test_astar_order.py#L27-L44) |
 | 2026‑11‑30 | hypothesisworks/hypothesis | [Shared strategies treated valid falsy keys as missing](https://github.com/hypothesisworks/hypothesis/issues/4992) | [PR #4993](https://github.com/hypothesisworks/hypothesis/pull/4993) | [test](https://github.com/hypothesisworks/hypothesis/blob/66353c9091b4ccbbcc3c5a187b8cc2ed2a2f70ce/hypothesis/tests/nocover/test_sharing.py#L30-L38) |
 
+For a whole page, see [28 fixes by Guido van Rossum](examples/gvanrossum-mypy/README.md) in `python/mypy`. It's an example made from public GitHub records, not Guido's own page.
+
 By default, Fixlog looks in all your public repositories. You can also choose others you contribute to. Fixlog looks for closed issues labeled `bug` and [adds an entry automatically](HOW-IT-WORKS.md#what-gets-added-automatically) when GitHub’s records show which change closed the issue and that you authored it.
 
 You can also add entries by hand, edit titles, hide entries and link regression tests. Fixlog checks GitHub’s records. It can’t confirm that the bug is gone.
