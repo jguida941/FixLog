@@ -141,7 +141,7 @@ Your log updates without this. You need the command to link a test and to look t
 ```sh
 python3 -m venv "$HOME/.venvs/fixlog"
 . "$HOME/.venvs/fixlog/bin/activate"
-python -m pip install 'git+https://github.com/jguida941/FixLog.git@5d302a7282356b2c3468aa0232bc533e84a577d4'
+python -m pip install 'git+https://github.com/jguida941/FixLog.git@f99d054f87a9a4de11138cf3eb02a89db5283645'
 ```
 
 This is the version that the workflow in the [README](README.md#start-your-own-log) names. Update both together.
@@ -365,7 +365,7 @@ jobs:
     concurrency: fixlog-public-history
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - uses: jguida941/FixLog@5d302a7282356b2c3468aa0232bc533e84a577d4
+      - uses: jguida941/FixLog@f99d054f87a9a4de11138cf3eb02a89db5283645
         with:
           commit: true
 ```
