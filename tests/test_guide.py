@@ -10,7 +10,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from fixlog.cli import COMMANDS, LOCK
+from fixlog.charts import MOST_MONTHS, MOST_YEARS
 from fixlog.model import CHANGE_STATES, CREDITED_RANK, validated_config
+from fixlog.themes import THEMES
 from fixlog.workflow_settings import SETTING_PARSERS
 from tests import test_cli as fixture
 from tests.fake_github import FakeGitHub
@@ -77,6 +79,19 @@ class Guide(unittest.TestCase):
 
     def test_the_table_explains_every_setting(self):
         self.assertEqual(set(re.findall(r"(?m)^\| `(\w+)` \|", GUIDE)), set(SETTING_PARSERS))
+
+    def test_the_guide_names_every_theme_and_the_limits_of_a_chart(self):
+        [row] = re.findall(r"(?m)^\| `theme` \|.+$", GUIDE)
+        [theme_input] = re.findall(
+            r"(?m)^      theme:\n +description: (.+)$",
+            (ROOT / ".github/workflows/fixlog.yml").read_text(encoding="utf-8"),
+        )
+        for name in THEMES:
+            with self.subTest(theme=name):
+                self.assertIn(f"`{name}`", row)
+                self.assertIn(name, theme_input)
+        self.assertIn(f"more than {MOST_MONTHS} months", GUIDE)
+        self.assertIn(f"at most {MOST_YEARS} years", HOW_IT_WORKS)
 
     def test_a_job_with_own_steps_lets_the_action_commit(self):
         self.assertIn(

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # publish.sh check    stop unless this checkout is the newest commit of the log's default branch and fixlog.json is committed
-# publish.sh commit   the same check, then commit and push the two generated files
+# publish.sh commit   the same check, then commit and push the README, the records and the charts
 set -euo pipefail
 
 stop() { printf '%s\n' "$*" >&2; exit 1; }
@@ -31,6 +31,12 @@ uncommitted_settings=$(git status --porcelain --ignored -- fixlog.json)
 [[ "${1:-}" == commit ]] || exit 0
 
 generated_files=(README.md data/records.json)
+for chart in data/fixes-{over-time,by-project}-{light,dark}.svg; do
+  # A chart is new, changed or deleted, or the log has none. Git refuses a path that it doesn't know.
+  if [[ -e "$chart" ]] || git ls-files --error-unmatch -- "$chart" >/dev/null 2>&1; then
+    generated_files+=("$chart")
+  fi
+done
 git add -- "${generated_files[@]}"
 if git diff --cached --quiet -- "${generated_files[@]}"; then
   echo "No generated changes to publish."

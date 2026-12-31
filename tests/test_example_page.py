@@ -1,4 +1,4 @@
-"""The example page is what Fixlog writes from its saved records, below a note that says what it is."""
+"""The example page and its charts are what Fixlog writes from the saved records, below a note that says what it is."""
 
 from contextlib import redirect_stdout
 import io
@@ -25,6 +25,11 @@ class ExamplePage(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(main(["--root", str(log), "build"]), 0)
             written = (log / "README.md").read_text(encoding="utf-8")
+            data, written_data = [
+                {path.name: path.read_bytes() for path in (folder / "data").iterdir()}
+                for folder in (EXAMPLE, log)
+            ]
+        self.assertEqual(data, written_data)
         self.assertTrue(self.page.endswith("\n\n" + written))
         note = self.page.removesuffix(written)
         self.assertTrue(all(line.startswith(">") for line in note.rstrip().splitlines()))

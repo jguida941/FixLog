@@ -12,6 +12,8 @@
 
 Last saved check: 2026-12-31 (UTC) · [Records](fixlog.json) · [GitHub facts](data/records.json) · [Make your own](https://github.com/jguida941/fixlog/blob/main/GUIDE.md)
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="data/fixes-over-time-dark.svg"><img src="data/fixes-over-time-light.svg" width="400" alt="28 fixes by year, 2016 to 2026. 2016: 20, 2017: 4, 2018: 3, 2019: 1."></picture>
+
 ## History
 
 **python/mypy** · May 15, 2019<br>[Unused section warning with warn\_unused\_configs and cache](https://github.com/python/mypy/issues/5957)<br>[Issue #5957](https://github.com/python/mypy/issues/5957) · [PR #6829](https://github.com/python/mypy/pull/6829)
