@@ -54,7 +54,7 @@ def link_naming_its_kind(ref):
 
 
 class Row(NamedTuple):
-    """One entry as the README shows it. The fixes are the changes that count as one and are from its date."""
+    """One entry as the README shows it. Its fixes are the changes from its date that count as a fix."""
 
     date: str
     issue_or_change: str
@@ -78,13 +78,18 @@ def history_rows(config, snapshot):
 
 
 def first_listed_month(config, snapshot):
-    """The first of the last "months" calendar months, such as 2026-01, counted from the saved check. None lists all."""
+    """The first of the "months" calendar months that end with the month of the saved check. None lists all.
+
+    With 3 months and a check on 2026-01-15, it's 2025-11.
+    """
     if "months" not in config or "checked" not in snapshot:
         return None
     year, month, _ = map(int, snapshot["checked"].split("-"))
-    # January of the year 1 has the number 12. No date is earlier.
-    first_month_number = max(12, 12 * year + month - config["months"])
-    return f"{first_month_number // 12:04}-{first_month_number % 12 + 1:02}"
+    # A month's number is 12 * year, plus 0 for January up to 11 for December. No date is before January of the year 1.
+    last_number = 12 * year + (month - 1)
+    first_number = max(12, last_number - (config["months"] - 1))
+    year, months_after_january = divmod(first_number, 12)
+    return f"{year:04}-{months_after_january + 1:02}"
 
 
 def render(config, snapshot, has_fixlog_json=True):
@@ -105,7 +110,7 @@ def render(config, snapshot, has_fixlog_json=True):
         "",
         "# Fixlog",
         "",
-        *summary(config, snapshot, rows, all_rows, settings_link),
+        *summary(config, snapshot, first_month, rows, all_rows, settings_link),
         "",
         "## History",
         "",
@@ -131,16 +136,16 @@ def render(config, snapshot, has_fixlog_json=True):
     return "\n".join(lines).rstrip() + "\n"
 
 
-def summary(config, snapshot, rows, all_rows, settings_link):
-    """The text above the history. It counts the listed rows, and names the number in all if "months" is set."""
+def summary(config, snapshot, first_month, rows, all_rows, settings_link):
+    """The text above the history. It counts the listed rows and, with a first month, also names the number in all."""
     count = sum(1 for row in rows if row.fixes)
     count_in_all = sum(1 for row in all_rows if row.fixes)
     projects = len({ref_parts(row.issue_or_change)[0] for row in rows if row.fixes})
     checked = f"{snapshot['checked']} (UTC)" if "checked" in snapshot else "no date saved yet"
-    first_month = first_listed_month(config, snapshot)
-    since, in_all = (
-        (f" since {first_month}-01", f", and {count_in_all} in all") if first_month else ("", "")
-    )
+    since = in_all = ""
+    if first_month is not None:
+        since = f" since {first_month}-01"
+        in_all = f", and {count_in_all} in all"
     return [
         f"[@{config['user']}](https://github.com/{config['user']}) has **{count} recorded "
         f"{'fix' if count == 1 else 'fixes'}**{since} across {projects} public "
