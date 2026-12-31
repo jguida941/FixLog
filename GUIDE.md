@@ -195,7 +195,7 @@ Your log updates without this. You need the command to link a test and to look t
 ```sh
 python3 -m venv "$HOME/.venvs/fixlog"
 . "$HOME/.venvs/fixlog/bin/activate"
-python -m pip install --force-reinstall 'git+https://github.com/jguida941/fixlog.git@94ed8ec25c16d18bf289117a93caaa45bc2a81d8'
+python -m pip install --force-reinstall 'git+https://github.com/jguida941/fixlog.git@42780cc68fa368626a67ca58b2856d5db3508239'
 ```
 
 This is the version that the workflow in the [README](README.md#start-your-own-log) names. Update both together: change the version in the workflow, and run the last line again with the new version. Without `--force-reinstall`, `pip` can keep the old one.
@@ -435,7 +435,7 @@ jobs:
     concurrency: fixlog-public-history
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - uses: jguida941/fixlog@94ed8ec25c16d18bf289117a93caaa45bc2a81d8
+      - uses: jguida941/fixlog@42780cc68fa368626a67ca58b2856d5db3508239
         with:
           commit: true
 ```
