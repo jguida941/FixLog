@@ -25,6 +25,9 @@ if [[ "$remote_ref" != "$default_branch_ref" || "$remote_sha" != "$checkout_sha"
     "$checkout_sha" "$default_branch_ref" "$remote_sha" "$remote_ref" >&2
   stop "Use Actions > $GITHUB_WORKFLOW > Run workflow on the current default branch. Do not rerun the old event."
 fi
+uncommitted_settings=$(git status --porcelain --ignored -- fixlog.json)
+[[ -z "$uncommitted_settings" ]] ||
+  stop "fixlog.json has changes that aren't committed, so the published README wouldn't match it. Commit and push fixlog.json first."
 [[ "${1:-}" == commit ]] || exit 0
 
 generated_files=(README.md data/records.json)
