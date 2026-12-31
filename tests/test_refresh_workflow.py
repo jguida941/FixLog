@@ -298,9 +298,12 @@ class WorkflowRefresh(LocalRefresh, unittest.TestCase):
     def test_cards_are_published_when_they_are_new_changed_or_gone(self):
         self.assert_pictures_are_published(
             [
-                f"data/card-octo.lamp.{change}-{mode}.svg"
-                for change in ("issue-4", f"commit-{'a' * 40}")
-                for mode in ("dark", "light")
+                "data/card-gap.svg",
+                *(
+                    f"data/card-{name}-{mode}.svg"
+                    for name in ("octo.lamp.issue-4", "button-commit-aaaaaaaaa-1-of-1")
+                    for mode in ("dark", "light")
+                ),
             ]
         )
 
