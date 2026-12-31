@@ -3,7 +3,7 @@ import unittest
 
 from fixlog.model import (
     CHANGE_STATES,
-    STATES_COMPARED_WITH_DEFAULT_BRANCH,
+    STATES_THAT_NEED_A_TIP,
     STATES_ON_DEFAULT_BRANCH,
     label_and_date,
 )
@@ -56,7 +56,7 @@ class Rules(unittest.TestCase):
         )
         self.assertEqual(STATES_ON_DEFAULT_BRANCH, {"merged-default", "default"})
         self.assertEqual(
-            STATES_COMPARED_WITH_DEFAULT_BRANCH,
+            STATES_THAT_NEED_A_TIP,
             {"merged-default", "default", "merged-not-contained", "other"},
         )
 
