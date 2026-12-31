@@ -20,7 +20,7 @@ from tests.fake_github import FakeGitHub
 ROOT = Path(__file__).resolve().parents[1]
 MADE_UP_LOG = ROOT / "tests/made_up_log"
 SVG = "{http://www.w3.org/2000/svg}"
-GITHUB = THEMES["github"]["light"]
+GITHUB = card_colors(THEMES["github"])
 GAP = Path("data/card-gap.svg")
 LAMP, COMPASS, PROJECT = "made--up/lamp", "made--up/compass", "also--made-up/project"
 
@@ -175,36 +175,44 @@ class Drawing(unittest.TestCase):
                 self.assertLessEqual(len(card.title), 2)
 
     def test_the_colors_are_those_of_the_theme_on_the_background_of_the_box(self):
-        """Nothing is drawn behind the words, so the box of GitHub around the pictures shows through."""
-        contrast = test_charts.Themes().contrast
+        """Each picture brings the background along, so a reader who gets the other colors can still read it."""
+        themes = test_charts.Themes()
+        card = card_with("PR #16", "Test")
         for name, modes in THEMES.items():
-            for mode, colors in card_colors(modes).items():
+            on_cards = card_colors(modes)
+            for mode, colors in on_cards.items():
                 with self.subTest(theme=name, mode=mode):
                     box = {"light": "#f6f8fa", "dark": "#151b23"}[mode]
                     self.assertEqual(colors, modes[mode]._replace(background=box))
                     for text_color in (colors.text, colors.secondary_text, colors.accent):
-                        self.assertGreaterEqual(contrast(text_color, box), 4.5)
-                    card = card_with("PR #16", "Test")
-                    pictures = [card, card_with(), *card.button_rows[0]]
-                    svg = "".join(picture.svg(colors) for picture in pictures)
-                    self.assertEqual(set(re.findall(r"#[0-9a-f]{6}\b", svg)), set(colors) - {box})
-                    self.assertTrue("<rect" not in svg)
+                        self.assertGreaterEqual(themes.contrast(text_color, box), 4.5)
+            for picture in (card, card_with(), *card.button_rows[0]):
+                with self.subTest(theme=name, picture=picture.description):
+                    svg = picture.svg(on_cards)
+                    themes.assert_colors(svg, on_cards)
+                    first_shape = svg.split("</style>\n")[1].splitlines()[0]
+                    size = re.search(r'viewBox="0 0 (\S+) (\S+)"', svg).groups()
+                    self.assertEqual(
+                        first_shape,
+                        '<rect class="background" width="{}" height="{}"/>'.format(*size),
+                    )
 
     def test_words_that_the_box_would_hide_have_another_color(self):
         def colors_in_light(**own_colors):
-            return card_colors({**THEMES["github"], "light": GITHUB._replace(**own_colors)})[
-                "light"
-            ]
+            modes = THEMES["github"]
+            return card_colors({**modes, "light": modes["light"]._replace(**own_colors)})["light"]
+
+        github = THEMES["github"]["light"]
 
         for accent in ("#8250df", "#0a1f44", "#8f8f8f"):
             self.assertEqual(colors_in_light(accent=accent).accent, accent)
         for accent in ("#ffd400", "#909090", "#ffffff"):
-            self.assertEqual(colors_in_light(accent=accent).accent, GITHUB.text)
+            self.assertEqual(colors_in_light(accent=accent).accent, github.text)
         white_on_black = {"background": "#000000", "text": "#ffffff", "secondary_text": "#dddddd"}
         colors = colors_in_light(**white_on_black, accent="#ffd400")
         self.assertEqual(
             (colors.text, colors.secondary_text, colors.accent),
-            (GITHUB.text, GITHUB.secondary_text, GITHUB.text),
+            (github.text, github.secondary_text, github.text),
         )
 
     def test_there_are_at_most_three_buttons_in_a_row(self):
@@ -355,7 +363,7 @@ class CardsInTheReadme(unittest.TestCase):
             with self.subTest(title=title):
                 box, _, gap = line.partition("</kbd>")
                 self.assertTrue(box.startswith("<kbd><a href="))
-                opened = re.findall(r'<a href="([^"]+)"><picture>', box)
+                opened = re.findall(r'<a href="([^"]+)"><img ', box)
                 self.assertEqual(opened, re.findall(r"\]\((https://\S+?)\)", row))
                 self.assertEqual(re.findall(r'<a href="([^"]+)"', gap), opened[:1])
                 self.assertEqual(box.count("<br>"), 1 if len(opened) > 1 else 0)
@@ -368,10 +376,7 @@ class CardsInTheReadme(unittest.TestCase):
 
     def test_a_card_in_the_readme_has_its_files_its_width_and_its_words(self):
         def picture(name, width, words):
-            return (
-                f'<picture><source media="(prefers-color-scheme: dark)" srcset="data/{name}-dark.svg">'
-                f'<img src="data/{name}-light.svg" width="{width}" align="top" alt="{words}"></picture>'
-            )
+            return f'<img src="data/{name}.svg" width="{width}" align="top" alt="{words}">'
 
         issue = f"https://github.com/{LAMP}/issues/1"
         (_, commit), (_, test), (_, test_2) = self.all_cards()[f"{LAMP}#1"].links
@@ -447,7 +452,7 @@ class CardsInTheReadme(unittest.TestCase):
         entry["regression_tests"].append({**test, "path": "tests/test_another_page.py"})
         labels = ["PR #11", "PR #16", "Test", "Test 2"]
         self.assertEqual(self.labels()[f"{PROJECT}#10"], labels)
-        [line] = [line for line in self.history() if ".project.issue-10-" in line]
+        [line] = [line for line in self.history() if ".project.issue-10." in line]
         self.assertEqual(re.findall(r'width="50%" align="top" alt="([^"]+)"', line), labels)
         # Two rows of buttons make the card higher, and the empty picture beside it too.
         self.assertEqual((line.count("<br>"), line.count('height="170"')), (2, 2))
@@ -477,16 +482,15 @@ class CardsInTheReadme(unittest.TestCase):
         with_cards, with_both = self.readme(layout="cards"), self.readme(
             layout="cards", charts=True
         )
-        charts = re.findall(r"(?m)^<picture>.+\n", with_charts)
-        self.assertEqual(len(charts), 2)
-        self.assertEqual(re.findall(r"(?m)^<picture>.+\n", with_both), charts)
+        [charts] = re.findall(r"(?m)^<p>\n(?:<img .+\n){2}</p>\n\n", with_charts)
+        self.assertEqual(with_both.count(charts), 1)
         self.assertEqual(
             re.findall(r"(?m)^<kbd>.+\n", with_both), [f"{x}\n" for x in self.history()]
         )
         without_charts, activity, _ = with_cards.partition("\n### Monthly activity\n")
         self.assertTrue(activity)
-        self.assertEqual(with_both.replace("".join(charts) + "\n", ""), without_charts)
-        self.assertTrue("<picture>" not in with_neither)
+        self.assertEqual(with_both.replace(charts, ""), without_charts)
+        self.assertTrue("<picture>" not in with_neither and "<img " not in with_neither)
 
     def test_a_title_from_github_is_shown_only_if_the_settings_ask_for_it(self):
         self.snapshot["auto"][f"{LAMP}#4"]["title"] = 'A "title" <b>by</b> somebody & else'
@@ -496,9 +500,9 @@ class CardsInTheReadme(unittest.TestCase):
         [line] = [
             line
             for line in self.history(issue_titles=True)
-            if "card-made--up.lamp.issue-4-" in line
+            if "card-made--up.lamp.issue-4." in line
         ]
-        alt = re.match(r'<kbd><a [^<>]+><picture><[^<>]+><[^<>]+ alt="([^"<>]*)">', line)
+        alt = re.match(r'<kbd><a [^<>]+><img [^<>]+ alt="([^"<>]*)">', line)
         self.assertEqual(unescape(alt[1]), card.description)
 
     def test_the_same_records_give_the_same_cards(self):
@@ -506,7 +510,7 @@ class CardsInTheReadme(unittest.TestCase):
         first, second = [
             card_files(cards(config, self.snapshot), picture_colors(config)) for _ in range(2)
         ]
-        self.assertGreater(len(first), 2 * 18)
+        self.assertGreater(len(first), 18)
         self.assertEqual(list(first.items()), list(second.items()))
 
 
@@ -555,9 +559,7 @@ class CardFiles(unittest.TestCase):
                 f"card-button-{self.buttons[number]}-1-of-1",
             )
         ]
-        return {GAP} | {
-            Path("data", f"{name}-{mode}.svg") for name in names for mode in ("light", "dark")
-        }
+        return {GAP} | {Path("data", f"{name}.svg") for name in names}
 
     def pictures(self):
         return {path.relative_to(self.root) for path in (self.root / "data").glob("*.svg")}
@@ -590,7 +592,7 @@ class CardFiles(unittest.TestCase):
         self.save_settings(layout="cards")
         self.cli("sync")
         self.assertEqual(self.buttons[5], self.buttons[6])
-        self.assertEqual(len(self.card_files(4, 5, 6)), 1 + 2 * (3 + 2))
+        self.assertEqual(len(self.card_files(4, 5, 6)), 1 + 3 + 2)
         self.assert_pictures(self.card_files(4, 5, 6))
         for hidden, rest in (([5], [4, 6]), ([5, 6], [4])):
             self.save_settings(layout="cards", exclude=[f"octo/lamp#{n}" for n in hidden])
@@ -598,7 +600,7 @@ class CardFiles(unittest.TestCase):
             self.assert_pictures(self.card_files(*rest))
 
     def test_the_cards_come_and_go_with_the_layout(self):
-        charts = {Path("data", f"fixes-over-time-{mode}.svg") for mode in ("light", "dark")}
+        charts = {Path("data/fixes-over-time.svg")}
         self.save_settings()
         self.cli("sync")
         table = self.outputs()
@@ -629,7 +631,7 @@ class CardFiles(unittest.TestCase):
                     if change == "delete":
                         path.unlink()
                     else:
-                        path.write_text(content.replace("</title>", " </title>"))
+                        path.write_text(content + " ")
                     self.assertIn("run fixlog build", self.cli("check", rc=2))
                     self.cli("sync", "--changes-only")
                     self.assertEqual(path.read_text(), content)
@@ -641,13 +643,26 @@ class CardFiles(unittest.TestCase):
         self.save_settings(layout="cards", color="#8250df, #a371f7")
         self.cli("build")
         self.assertEqual(self.outputs(), before)
-        for mode, color in (("light", "#8250df"), ("dark", "#a371f7")):
-            pictures = [name for name in self.card_files(4) if name.stem.endswith(mode)]
-            self.assertEqual(len(pictures), 2)
-            for name in pictures:
-                svg = (self.root / name).read_text()
-                self.assertIn(f"font-weight: 600; fill: {color} }}", svg)
-                self.assertNotIn(THEMES["github"][mode].accent, svg)
+        for name in self.card_files(4) - {GAP}:
+            rules = test_charts.color_rules((self.root / name).read_text())
+            for mode, color in (("light", "#8250df"), ("dark", "#a371f7")):
+                self.assertEqual((rules[mode]["project"], rules[mode]["button"]), (color, color))
+                self.assertNotIn(THEMES["github"][mode].accent, rules[mode].values())
+
+    def test_the_files_of_earlier_versions_are_removed(self):
+        """They had one picture for light and one for dark."""
+        for settings, pictures in (({"layout": "cards"}, self.card_files(4)), ({}, set())):
+            for command in ("sync", "build"):
+                with self.subTest(settings=settings, command=command):
+                    self.save_settings(**settings)
+                    self.cli("sync")
+                    for name in self.card_files(4) - {GAP}:
+                        for mode in ("light", "dark"):
+                            old = self.root / name.with_stem(f"{name.stem}-{mode}")
+                            old.write_text(f"{MARK}\n<svg/>\n")
+                    self.assertIn("run fixlog build", self.cli("check", rc=2))
+                    self.cli(command)
+                    self.assert_pictures(pictures)
 
     def test_pictures_of_your_own_stay(self):
         own = {
@@ -655,15 +670,15 @@ class CardFiles(unittest.TestCase):
             for name in (
                 "card-business-light.svg",
                 "card-octo.lamp.issue-9-dark.svg",
-                "card-octo.lamp.issue-4.svg",
-                "card-button-test-9-of-9-light.svg",
+                "card-octo.lamp.issue-4-light.svg",
+                "card-button-test-9-of-9.svg",
                 "card.svg",
             )
         }
         (self.root / "data").mkdir()
         for path, content in own.items():
             path.write_text(content)
-        (self.root / "data/card-folder-light.svg").mkdir()
+        (self.root / "data/card-folder.svg").mkdir()
         for settings in ({"layout": "cards"}, {}):
             self.save_settings(**settings)
             self.cli("sync")
@@ -693,7 +708,7 @@ class CardFiles(unittest.TestCase):
         elsewhere = self.root / "elsewhere.svg"
         elsewhere.write_text(generated)
         (self.root / "data").mkdir()
-        link = self.root / "data/card-octo.lamp.issue-4-light.svg"
+        link = self.root / "data/card-octo.lamp.issue-4.svg"
         for target in (elsewhere, self.root / "missing.svg"):
             with self.subTest(target=target.name):
                 link.symlink_to(target)
@@ -701,7 +716,7 @@ class CardFiles(unittest.TestCase):
                 self.cli("sync")
                 self.assertTrue(link.is_symlink())
                 self.save_settings(layout="cards")
-                self.assertIn("card-octo.lamp.issue-4-light.svg", self.cli("sync", rc=2))
+                self.assertIn("card-octo.lamp.issue-4.svg", self.cli("sync", rc=2))
                 self.assertTrue(link.is_symlink())
                 self.assertEqual(elsewhere.read_text(), generated)
                 self.assertFalse((self.root / "missing.svg").exists())

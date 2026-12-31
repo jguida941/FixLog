@@ -11,6 +11,11 @@ from .pictures import frame, picture_file, svg_file, text
 
 # A picture that a later version doesn't draw any more keeps its name here, so that a log's old files are still removed.
 CHART_NAMES = ("fixes-over-time", "fixes-by-project")
+CHART_FILES = tuple(map(picture_file, CHART_NAMES))
+# Earlier versions had a file for light and one for dark.
+OLD_CHART_FILES = tuple(
+    picture_file(f"{name}-{mode}") for name in CHART_NAMES for mode in ("light", "dark")
+)
 
 WIDTH, HEIGHT, MARGIN = 400, 240, 20
 PLOT_WIDTH = WIDTH - 2 * MARGIN
@@ -20,9 +25,6 @@ MOST_MONTHS = MOST_YEARS = 60
 MOST_PROJECTS = 5
 # At this length, the name of a project in the widest usual fixed-width font still ends inside the picture.
 NAME_LINE_LENGTH = 48
-
-
-CHART_FILES = tuple(picture_file(name, mode) for name in CHART_NAMES for mode in ("light", "dark"))
 
 
 class Chart(NamedTuple):
@@ -44,16 +46,13 @@ class Chart(NamedTuple):
             self.description,
             [
                 'text { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; '
-                f"font-size: 12px; fill: {colors.secondary_text} }}",
-                f".title {{ font-size: 15px; font-weight: 600; fill: {colors.text} }}",
-                ".name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; "
-                f"fill: {colors.text} }}",
-                f".number {{ fill: {colors.text} }}",
-                f".bar {{ fill: {colors.accent} }}",
-                f".line {{ fill: none; stroke: {colors.border} }}",
+                "font-size: 12px }",
+                ".title { font-size: 15px; font-weight: 600 }",
+                ".name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }",
             ],
+            colors,
             [
-                *frame(WIDTH, self.height, colors),
+                *frame(WIDTH, self.height),
                 text("title", MARGIN, 31, self.title),
                 text("total", WIDTH - MARGIN, 31, self.total, anchor="end"),
                 *self.shapes,
