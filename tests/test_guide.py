@@ -107,7 +107,7 @@ class Guide(unittest.TestCase):
             with self.subTest(color=color):
                 config = {"version": 1, "user": "octo", "repositories": []}
                 validated_config({**config, "entries": [], "exclude": [], "color": color})
-        for part_of_a_chart, least in (("the bars", LEAST_CONTRASTS["bars"]), ("text", 3)):
+        for part_of_a_chart, least in (("the bars", LEAST_CONTRASTS["accent"]), ("text", 3)):
             self.assertIn(f"{least} to 1 for {part_of_a_chart}", HOW_IT_WORKS)
         self.assertEqual({LEAST_CONTRASTS["text"], LEAST_CONTRASTS["secondary_text"]}, {3})
 

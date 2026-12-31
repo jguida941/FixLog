@@ -4,11 +4,10 @@ This file only draws. Which fixes count comes from render.py, and the colors com
 """
 
 from collections import Counter
-from html import escape
-from pathlib import Path
 from typing import NamedTuple
 
 from .model import MONTH_NAMES, month_from_number, month_number
+from .pictures import frame, picture_file, svg_file, text
 
 # A picture that a later version doesn't draw any more keeps its name here, so that a log's old files are still removed.
 CHART_NAMES = ("fixes-over-time", "fixes-by-project")
@@ -23,11 +22,7 @@ MOST_PROJECTS = 5
 NAME_LINE_LENGTH = 48
 
 
-def chart_file(name, mode):
-    return Path("data", f"{name}-{mode}.svg")
-
-
-CHART_FILES = tuple(chart_file(name, mode) for name in CHART_NAMES for mode in ("light", "dark"))
+CHART_FILES = tuple(picture_file(name, mode) for name in CHART_NAMES for mode in ("light", "dark"))
 
 
 class Chart(NamedTuple):
@@ -40,37 +35,30 @@ class Chart(NamedTuple):
     shapes: list
     height: int = HEIGHT
 
+    width = WIDTH
+
     def svg(self, colors):
-        lines = [
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{self.height}" '
-            f'viewBox="0 0 {WIDTH} {self.height}" role="img">',
-            f"<title>{escape(self.description)}</title>",
-            "<style>",
-            'text { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; '
-            f"font-size: 12px; fill: {colors.secondary_text} }}",
-            f".title {{ font-size: 15px; font-weight: 600; fill: {colors.text} }}",
-            ".name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; "
-            f"fill: {colors.text} }}",
-            f".number {{ fill: {colors.text} }}",
-            f".bar {{ fill: {colors.bars} }}",
-            f".line {{ fill: none; stroke: {colors.border} }}",
-            "</style>",
-            f'<rect width="{WIDTH}" height="{self.height}" rx="8" fill="{colors.background}"/>',
-            f'<rect class="line" x="0.5" y="0.5" width="{WIDTH - 1}" height="{self.height - 1}" rx="7.5"/>',
-            text("title", MARGIN, 31, self.title),
-            text("total", WIDTH - MARGIN, 31, self.total, anchor="end"),
-            *self.shapes,
-            "</svg>",
-        ]
-        return "\n".join(lines) + "\n"
-
-    def files(self, colors):
-        """The path and text of the picture's file in light and in dark."""
-        return {chart_file(self.name, mode): self.svg(colors[mode]) for mode in colors}
-
-
-def text(kind, x, y, words, anchor="start"):
-    return f'<text class="{kind}" x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}">{escape(words)}</text>'
+        return svg_file(
+            WIDTH,
+            self.height,
+            self.description,
+            [
+                'text { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; '
+                f"font-size: 12px; fill: {colors.secondary_text} }}",
+                f".title {{ font-size: 15px; font-weight: 600; fill: {colors.text} }}",
+                ".name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; "
+                f"fill: {colors.text} }}",
+                f".number {{ fill: {colors.text} }}",
+                f".bar {{ fill: {colors.accent} }}",
+                f".line {{ fill: none; stroke: {colors.border} }}",
+            ],
+            [
+                *frame(WIDTH, self.height, colors),
+                text("title", MARGIN, 31, self.title),
+                text("total", WIDTH - MARGIN, 31, self.total, anchor="end"),
+                *self.shapes,
+            ],
+        )
 
 
 def bar(x, y, width, height):

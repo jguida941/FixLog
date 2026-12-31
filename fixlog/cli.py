@@ -8,12 +8,12 @@ import shlex
 import sys
 import tempfile
 
+from .cards import CARD_FILE_PATTERNS
 from .charts import CHART_FILES
 from .curation import RELATIONS, config_after_add, config_after_exclude
 from .github import GitHub, collect
 from .model import (
     Problem,
-    chart_colors,
     credited_changes,
     entry_refs,
     entry_subject,
@@ -25,6 +25,7 @@ from .model import (
     neutral_title,
     normalize_github_login,
     normalize_repository_name,
+    picture_colors,
     ref_parts,
     review_suggestions,
     test_links_and_stale_paths,
@@ -32,7 +33,8 @@ from .model import (
     validate_snapshot,
     validated_config,
 )
-from .render import MARK, MARK_BEFORE_RENAME, charts, render
+from .pictures import picture_files
+from .render import MARK, MARK_BEFORE_RENAME, cards, charts, render
 from .workflow_settings import settings_in_force
 
 # The files of a log, inside its folder.
@@ -190,21 +192,33 @@ class Log:
         return self.records
 
     def is_generated(self, path):
-        """Whether Fixlog wrote the file. Its README and its charts start with the mark."""
+        """Whether Fixlog wrote the file. Its README and its pictures start with the mark."""
+        if (self.root / path).is_symlink():
+            return False
         content = bytes_or_none(self.root / path) or b""
         return content.startswith((f"{MARK}\n".encode(), f"{MARK_BEFORE_RENAME}\n".encode()))
 
     def need_generated(self, path):
         need(
-            not (self.root / path).exists() or self.is_generated(path),
+            not os.path.lexists(self.root / path) or self.is_generated(path),
             f"Refusing to overwrite an existing, non-generated {path}.",
         )
 
+    def picture_paths(self):
+        """The files that have the name of a chart or a card. Some may be the user's own."""
+        card_files = [
+            path.relative_to(self.root)
+            for pattern in CARD_FILE_PATTERNS
+            for path in (self.root / "data").glob(pattern)
+            if not path.is_dir()
+        ]
+        return [*CHART_FILES, *card_files]
+
     def generated_files(self, snapshot):
-        """The content of the README and the charts for a snapshot, or None for an old chart that has to go."""
-        texts = {path: None for path in CHART_FILES if self.is_generated(path)}
-        for chart in charts(self.config, snapshot):
-            for path, svg in chart.files(chart_colors(self.config)).items():
+        """The content of the README and the pictures for a snapshot, or None for an old picture that has to go."""
+        texts = {path: None for path in self.picture_paths() if self.is_generated(path)}
+        for picture in charts(self.config, snapshot) + cards(self.config, snapshot):
+            for path, svg in picture_files(picture, picture_colors(self.config)).items():
                 texts[path] = f"{MARK}\n{svg}"
         texts[README] = render(self.config, snapshot, self.fixlog_json is not None)
         return {
@@ -212,7 +226,7 @@ class Log:
         }
 
     def save(self, snapshot):
-        """Write the README and charts of a snapshot, and the snapshot itself if it isn't the saved one."""
+        """Write the README and pictures of a snapshot, and the snapshot itself if it isn't the saved one."""
         generated_files = self.generated_files(snapshot)
         self.need_unchanged_files()
         for path in generated_files:

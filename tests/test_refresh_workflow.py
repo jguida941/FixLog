@@ -11,6 +11,7 @@ import textwrap
 import unittest
 
 from fixlog.charts import CHART_FILES
+from fixlog.render import MARK
 from fixlog.workflow_settings import SETTING_PARSERS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -292,25 +293,38 @@ class WorkflowRefresh(LocalRefresh, unittest.TestCase):
         self.assertFalse(self.git("ls-files", "--", "unrelated", cwd=self.job))
 
     def test_charts_are_published_when_they_are_new_changed_or_gone(self):
-        """A picture of the caller's own next to them is left alone, and so are the files staged by an earlier step."""
+        self.assert_pictures_are_published(sorted(path.as_posix() for path in CHART_FILES))
+
+    def test_cards_are_published_when_they_are_new_changed_or_gone(self):
+        self.assert_pictures_are_published(
+            [
+                f"data/card-octo.lamp.{change}-{mode}.svg"
+                for change in ("issue-4", f"commit-{'a' * 40}")
+                for mode in ("dark", "light")
+            ]
+        )
+
+    def assert_pictures_are_published(self, pictures):
+        """Pictures of the caller's own next to them are left alone, and so are the files staged by an earlier step."""
         self.stage_unrelated_files()
-        own_picture = self.job / "data/own.svg"
-        charts = sorted(path.as_posix() for path in CHART_FILES)
+        own_pictures = [self.job / "data" / name for name in ("own.svg", "card-own-light.svg")]
+        pictures.sort()
         for description, texts in (
-            ("all are new", dict.fromkeys(charts, "first")),
-            ("two change", dict.fromkeys(charts[:2], "second")),
-            ("one is gone and one changes", {charts[0]: None, charts[3]: "second"}),
-            ("the others are gone", dict.fromkeys(charts[1:])),
-            ("one comes back", {charts[2]: "third"}),
+            ("all are new", dict.fromkeys(pictures, "first")),
+            ("two change", dict.fromkeys(pictures[:2], "second")),
+            ("one is gone and one changes", {pictures[0]: None, pictures[3]: "second"}),
+            ("the others are gone", dict.fromkeys(pictures[1:])),
+            ("one comes back", {pictures[2]: "third"}),
         ):
             with self.subTest(description):
-                own_picture.write_text(f"own picture while {description}\n")
+                for own_picture in own_pictures:
+                    own_picture.write_text(f"own picture while {description}\n")
                 (self.job / "README.md").write_text(f"README while {description}\n")
                 for name, text in texts.items():
                     if text is None:
                         (self.job / name).unlink()
                     else:
-                        (self.job / name).write_text(text)
+                        (self.job / name).write_text(f"{MARK}\n{text}")
                 self.assert_ok(self.commit_generated_files())
                 self.assertEqual(self.remote_head(), self.git("rev-parse", "HEAD", cwd=self.job))
                 self.assertEqual(
@@ -318,7 +332,7 @@ class WorkflowRefresh(LocalRefresh, unittest.TestCase):
                     ["README.md", *sorted(texts)],
                 )
                 published = self.git("ls-files", "--", "data", cwd=self.job).splitlines()
-                on_disk = [name for name in charts if (self.job / name).exists()]
+                on_disk = [name for name in pictures if (self.job / name).exists()]
                 self.assertEqual(published, sorted([*on_disk, "data/records.json"]))
                 for name in on_disk:
                     self.assertEqual(
@@ -326,6 +340,28 @@ class WorkflowRefresh(LocalRefresh, unittest.TestCase):
                         (self.job / name).read_text(),
                     )
                 self.assert_unrelated_files_unchanged()
+        self.assertIn("No generated changes to publish", self.commit_generated_files().stdout)
+
+    def test_a_picture_of_the_callers_own_with_the_name_of_a_generated_one_is_not_published(self):
+        """Fixlog's pictures start with its mark. This holds for a file that is in the log already and for a new one."""
+        committed, new = "data/fixes-by-project-dark.svg", "data/card-octo.lamp.issue-4-light.svg"
+        nowhere = self.job / "data/card-nowhere-dark.svg"
+        (self.writer / committed).write_text("own picture\n")
+        self.git("add", committed, cwd=self.writer)
+        self.git("commit", "-m", "Add a picture", cwd=self.writer)
+        self.git("push", cwd=self.writer)
+        self.git("pull", cwd=self.job)
+        self.assert_ok(self.check_checkout())
+        self.generate()
+        for name in (committed, new):
+            (self.job / name).write_text(f"own picture, changed by an earlier step\n{MARK}\n")
+        nowhere.symlink_to("missing.svg")
+        self.assert_ok(self.commit_generated_files())
+        self.assertEqual(
+            self.git("diff", "--name-only", "HEAD^", "HEAD", cwd=self.job).splitlines(),
+            ["README.md", "data/records.json"],
+        )
+        (self.job / committed).unlink()
         self.assertIn("No generated changes to publish", self.commit_generated_files().stdout)
 
     def assert_unrelated_files_unchanged(self):

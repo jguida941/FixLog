@@ -382,8 +382,8 @@ RETIRED_ATTESTATIONS = (
 MOST_MONTHS = 1200
 
 
-def chart_colors(config):
-    """The colors of the charts in light and in dark: those of the theme, with the user's own in their place."""
+def picture_colors(config):
+    """The colors of the pictures in light and in dark: those of the theme, with the user's own in their place."""
     theme_names = [f'"{name}"' for name in THEMES]
     own_color = ' For a color of your own, set "color".'
     need(
@@ -408,9 +408,10 @@ def chart_colors(config):
     for mode in theme:
         part = hidden_part(colors[mode])
         if part:
+            [name] = [name for name in COLOR_SETTINGS if COLOR_SETTINGS[name] == part]
             message = (
-                f"In {mode} mode, the {part.replace('_', ' ')} of the charts can hardly be seen: "
-                f"{getattr(colors[mode], part)} on {colors[mode].background}."
+                f'In {mode} mode, the "{name}" {getattr(colors[mode], part)} can hardly be seen '
+                f'on the "background_color" {colors[mode].background}.'
             )
             setting = setting_that_shows_all(colors, theme)
             if setting:
@@ -469,10 +470,10 @@ def validated_config(config):
     for name in ("issue_titles", "skip_if_all_commits_by_others", "charts"):
         need(type(config.get(name, False)) is bool, f'The "{name}" must be true or false.')
     need(
-        config.get("layout", "table") in ("table", "list"),
-        'The "layout" must be "table" or "list".',
+        config.get("layout", "table") in ("table", "list", "cards"),
+        'The "layout" must be "table", "list" or "cards".',
     )
-    chart_colors(config)
+    picture_colors(config)
     excluded_refs = config["exclude"]
     need(
         isinstance(excluded_refs, list)

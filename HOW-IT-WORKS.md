@@ -31,7 +31,7 @@ A **sync** refreshes the information Fixlog gets from GitHub. Settings can come 
 | `fixlog.json` | Holds manual entries, exclusions, and any local settings. It’s optional for workflow-only logs. If both sources specify a setting, their values must agree. |
 | `data/records.json` | Saved GitHub evidence and the records Fixlog uses to build your log |
 | README | The published view of your log, generated from your configuration and saved records |
-| `data/fixes-*.svg` | The pictures in the README if you set `charts: true`, generated together with it |
+| `data/fixes-*.svg`, `data/card-*.svg` | The pictures in the README if you set `charts: true` or `layout: cards`, generated together with it |
 
 For each new candidate, Fixlog applies your decisions before evaluating the evidence.
 
@@ -299,8 +299,8 @@ The records identify the default-branch commit Fixlog used for comparison so any
 
 ### README settings and monthly totals
 
-- **Layout.** The default is a table. `layout: list` displays each entry on three lines.
-- **Charts.** With `charts: true`, the README shows [two pictures](GUIDE.md#more-about-charts) of the listed fixes. Each fix counts once, in the month of its date in the list and for the project of its issue. The time chart ends with the month of the last saved check. Any fixes dated later share a last column of their own. A chart by year shows at most 60 years and puts older fixes in a first column of their own. Fixlog refuses [a color of your own](GUIDE.md#colors-of-your-own) if its contrast with the background is below 1.5 to 1 for the bars or 3 to 1 for text, by the formula of WCAG 2.
+- **Layout.** The default is a table. `layout: list` displays each entry on three lines. `layout: cards` displays each entry as [a picture](GUIDE.md#more-about-layout) that links to the issue, or to the change if there’s no issue. If several changes share the fix, the picture names the first one and how many more there are.
+- **Charts.** With `charts: true`, the README shows [two pictures](GUIDE.md#more-about-charts) of the listed fixes. Each fix counts once, in the month of its date in the list and for the project of its issue. The time chart ends with the month of the last saved check. Any fixes dated later share a last column of their own. A chart by year shows at most 60 years and puts older fixes in a first column of their own. Fixlog refuses [a color of your own](GUIDE.md#colors-of-your-own) if its contrast with the background is below 1.5 to 1 for the bars or 3 to 1 for text, by the formula of WCAG 2. On a card, a project name whose color is below 3 to 1 takes the color of the title.
 - **Titles.** Automatic entries default to a title such as `Public issue #42`. With `issue_titles: true`, a sync can publish the current GitHub title, including edits by others. A custom title takes precedence. Titles over 240 characters or containing nonprintable characters fall back to the placeholder.
 - **Date range.** `months` accepts 1–1,200 calendar months ending with the UTC month of the last saved check. For example, a March check with `months: 2` lists February and March. Earlier and future months stay in the records. Without a limit or a saved check date, the README lists all months. This setting doesn’t restrict discovery, revalidation, or daily results.
 
@@ -308,18 +308,18 @@ Without charts, once the listed fixes span at least three distinct months, the R
 
 ## What each command does
 
-Run only one command at a time against a given log. Let Fixlog generate the README, the charts and `data/records.json`. Avoid editing any of them directly.
+Run only one command at a time against a given log. Let Fixlog generate the README, its pictures and `data/records.json`. Avoid editing any of them directly.
 
 | Command | Purpose | Contacts GitHub | Files written |
 | --- | --- | --- | --- |
 | `fixlog init` | [Start a log](GUIDE.md#start-without-github-actions) without GitHub Actions | No | `fixlog.json` |
-| `fixlog sync` | Refresh GitHub evidence and update the log | Yes | Records, README and charts |
+| `fixlog sync` | Refresh GitHub evidence and update the log | Yes | Records, README and pictures |
 | `fixlog add` | [Create or update an entry](GUIDE.md#add-a-fix) | No | `fixlog.json` |
 | `fixlog exclude` | [Hide an entry or suggestion](GUIDE.md#hide-an-entry) | No | `fixlog.json` |
 | `fixlog review` | List potential fixes and missing details | No | None |
 | `fixlog today` | List counted fixes for a UTC date | No | None |
-| `fixlog build` | Regenerate the README and charts from configuration and saved records | No | README and charts |
-| `fixlog check` | Check the README and charts against the configuration and saved records | No | None |
+| `fixlog build` | Regenerate the README and pictures from configuration and saved records | No | README and pictures |
+| `fixlog check` | Check the README and pictures against the configuration and saved records | No | None |
 
 ### `fixlog sync`
 
@@ -330,7 +330,7 @@ A local sync updates files without pushing them. It lists entries that newly cou
 | What changed | What Fixlog saves |
 | --- | --- |
 | GitHub evidence changed or a new UTC month began | Saves the complete check and updates the date. |
-| Only a custom title, `layout`, `charts`, `theme` or a color changed | Updates the README and charts, and retains the saved date. The records also keep a setting that comes from the workflow. With `issue_titles: true`, a new GitHub title, or a custom title that replaces one, changes the records and the date too. |
+| Only a custom title, `layout`, `charts`, `theme` or a color changed | Updates the README and pictures, and retains the saved date. The records also keep a setting that comes from the workflow. With `issue_titles: true`, a new GitHub title, or a custom title that replaces one, changes the records and the date too. |
 | Only new commits by others appeared in tracked projects | Saves nothing, unless this is the first sync to compare one of your changes with that project’s default branch. |
 | Only the `fixlog review --all` inventory changed | The daily run skips publication. A new issue or commit alone won’t create a log commit. Fixlog saves the inventory with the next change, at the next month boundary, or when you run `fixlog sync` manually. A workflow settings change can also refresh the inventory without advancing the check date. |
 
@@ -362,7 +362,7 @@ Only [counted fixes](#what-each-label-means) appear. The list excludes suggestio
 
 ### `fixlog build` and `fixlog check`
 
-Both commands work offline. `build` regenerates the README and charts. `check` verifies that the local files agree. It can’t establish that the files are authentic or that the repositories remain public. Only `fixlog sync` refreshes GitHub evidence.
+Both commands work offline. `build` regenerates the README and pictures. `check` verifies that the local files agree. It can’t establish that the files are authentic or that the repositories remain public. Only `fixlog sync` refreshes GitHub evidence.
 
 **After changing settings in `fixlog.json`, run `fixlog sync` first.** Local changes to `months`, `layout`, `charts`, `theme` and the colors only need a rebuild. If you edit workflow settings, run the workflow and pull its updated records before relying on them locally. Until the next sync, the README may overcount or undercount fixes or display outdated titles, and `check` may still pass.
 
@@ -383,11 +383,11 @@ Both commands work offline. `build` regenerates the README and charts. `check` v
 
 ### Local file protection
 
-Before saving, Fixlog checks that `fixlog.json` and the records still match what it read at startup. It refuses to overwrite an existing README or chart without a recognized Fixlog generation marker. The records are replaced first when needed, followed by the charts and then the README.
+Before saving, Fixlog checks that `fixlog.json` and the records still match what it read at startup. It refuses to overwrite an existing README or picture without a recognized Fixlog generation marker, and never deletes a picture without one. The records are replaced first when needed, followed by the pictures and then the README.
 
 ### Interrupted writes
 
-Fixlog validates the new records and prepares all files before writing. It replaces each file in one operation. An interruption can leave the files out of sync if it occurs between replacements, even though each file is complete. A killed command also leaves the file `.fixlog.lock`, which blocks the next command that writes files. Make sure no other Fixlog command is running, delete that file, and [run `fixlog build`](GUIDE.md#after-an-interrupted-command) to regenerate the README and charts from the saved records.
+Fixlog validates the new records and prepares all files before writing. It replaces each file in one operation. An interruption can leave the files out of sync if it occurs between replacements, even though each file is complete. A killed command also leaves the file `.fixlog.lock`, which blocks the next command that writes files. Make sure no other Fixlog command is running, delete that file, and [run `fixlog build`](GUIDE.md#after-an-interrupted-command) to regenerate the README and pictures from the saved records.
 
 ### Authentication and rate limits
 
@@ -410,7 +410,7 @@ With publishing enabled, the workflow follows these steps.
 1. Confirm that the workflow has the latest commit on the log’s default branch and that `fixlog.json` has no uncommitted changes.
 2. Run the sync and check the generated output.
 3. Recheck the branch. If the remote default branch or its tip no longer matches the checkout, stop without publishing. Start a fresh run on the current branch.
-4. Commit and push the README, records and charts if they changed. With the supplied GitHub token, the resulting push doesn’t trigger another refresh.
+4. Commit and push the README, records and pictures if they changed. With the supplied GitHub token, the resulting push doesn’t trigger another refresh.
 
 **“No generated changes to publish”** means the run found nothing it had to save.
 
