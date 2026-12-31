@@ -83,7 +83,7 @@ def first_listed_month(config, snapshot):
         return None
     year, month, _ = map(int, snapshot["checked"].split("-"))
     first_month_number = 12 * year + month - config["months"]
-    return f"{first_month_number // 12}-{first_month_number % 12 + 1:02}"
+    return f"{first_month_number // 12:04}-{first_month_number % 12 + 1:02}"
 
 
 def render(config, snapshot, has_fixlog_json=True):
