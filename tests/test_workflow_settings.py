@@ -16,13 +16,13 @@ WORKFLOW_PATH = ".github/workflows/fixlog.yml"
 
 def workflow_text(values, *, cron="37 8 * * *", version="a" * 40):
     lines = [
-        "name: FixLog",
+        "name: Fixlog",
         "on:",
         "  schedule:",
         f"    - cron: '{cron}'",
         "jobs:",
         "  fixlog:",
-        f"    uses: jguida941/FixLog/.github/workflows/fixlog.yml@{version}",
+        f"    uses: jguida941/fixlog/.github/workflows/fixlog.yml@{version}",
         "    with:",
         *(f"      {name}: {value}" for name, value in values.items()),
     ]
@@ -51,7 +51,7 @@ class WorkflowSettings(unittest.TestCase):
         self.addCleanup(github_patch.stop)
 
     def on_github(self, *command, rc=0, owner="Octo", handed_over=None, **values):
-        """Run a command as the FixLog workflow does. GitHub hands over every input, as empty text when it isn't set."""
+        """Run a command as the Fixlog workflow does. GitHub hands over every input, as empty text when it isn't set."""
         if handed_over is None:
             self.workflow.write_text(workflow_text(values))
             handed_over = json.dumps(
@@ -181,6 +181,56 @@ class WorkflowSettings(unittest.TestCase):
                 )
                 self.assertEqual(b"| Date | Project |" in self.outputs()[1], value == "table")
 
+    def test_another_setting_alone_keeps_the_day_and_the_facts_of_the_saved_check(self):
+        self.github.add_issue("octo/lamp", 6, by="octo")
+        with patch("fixlog.cli.utc_today", return_value="2026-03-02"):
+            self.on_github("sync")
+        first = self.records()
+        # A new issue and a moved branch alone are no reason to save. A new setting is saved with the new issue.
+        self.github.add_issue("octo/lamp", 7, by="octo")
+        self.github.add_commit("octo/lamp", "guild", "Unrelated")
+        for day, values in (("2026-03-05", {"layout": "list"}), ("2026-03-06", {"months": "3"})):
+            with self.subTest(values=values):
+                with patch("fixlog.cli.utc_today", return_value=day):
+                    self.assertEqual(self.on_github("sync", "--changes-only", **values), "")
+                saved = self.records()
+                self.assertEqual(list(saved["workflow"]["values"]), list(values))
+                self.assertCountEqual(saved["candidates"], [*first["candidates"], "octo/lamp#7"])
+                for changed in ("workflow", "candidates"):
+                    saved[changed] = first[changed]
+                self.assertEqual(saved, first)
+                self.assertIn(b"Last saved check: 2026-03-02 (UTC)", self.outputs()[1])
+                self.cli("check")
+
+    def test_review_lists_what_another_setting_finds(self):
+        for before, after, found in (
+            ({"repositories": "octo/*"}, {"repositories": "octo/*, octo/lamp"}, "octo/lamp@"),
+            ({"since": "2026-01-01"}, {"since": "2025-01-01"}, "octo/lamp#9"),
+        ):
+            with self.subTest(after=after):
+                self.setUp()
+                self.github.add_commit("octo/lamp", "octo", "Ordinary work")
+                self.github.add_issue("octo/lamp", 9, by="octo", at="2025-11-01T00:00:00Z")
+                self.on_github("sync", **before)
+                self.assertNotIn(found, self.cli("review", "--all"))
+                self.on_github("sync", "--changes-only", **after)
+                self.assertIn(found, self.cli("review", "--all"))
+
+    def test_another_setting_with_new_facts_or_in_a_new_month_saves_the_check(self):
+        for day, issue_closed_since in (("2026-04-01", None), ("2026-03-05", 6)):
+            with self.subTest(day=day, issue_closed_since=issue_closed_since):
+                self.github.add_issue("octo/lamp", 6, by="octo")
+                with patch("fixlog.cli.utc_today", return_value="2026-03-02"):
+                    self.on_github("sync")
+                self.assertNotIn("octo/lamp#6", self.counted())
+                if issue_closed_since:
+                    self.github.add_commit("octo/lamp", "octo", f"Fixes #{issue_closed_since}")
+                with patch("fixlog.cli.utc_today", return_value=day):
+                    self.on_github("sync", "--changes-only", layout="list")
+                self.assertEqual(self.records()["checked"], day)
+                self.assertEqual(self.records()["workflow"]["values"], {"layout": "list"})
+                self.assertEqual("octo/lamp#6" in self.counted(), bool(issue_closed_since))
+
     def test_a_computer_uses_the_values_that_github_handed_over(self):
         for values in (
             {},
@@ -290,6 +340,43 @@ class WorkflowSettings(unittest.TestCase):
                 self.assertIn(expected, message)
                 self.assertIn("pull", message)
         self.assertEqual(self.github.requested_paths, [])
+
+    def test_records_that_hold_no_usable_settings_are_named_and_not_the_workflow(self):
+        """The next run on GitHub stops at these records too, so waiting for one wouldn't help."""
+        self.on_github("sync")
+        records = self.records()
+        for damaged in ({}, {**records, "workflow": None, "repos": None}):
+            (self.root / "data/records.json").write_text(json.dumps(damaged))
+            before = self.outputs()
+            for command in ("sync", "build", "check", "today", "review"):
+                with self.subTest(damaged=damaged, command=command):
+                    message = self.cli(command, rc=2)
+                    self.assertIn("There is no fixlog.json here.", message)
+                    self.assertIn("data/records.json: ", message)
+                    self.assertNotIn("let GitHub run it once", message)
+            self.assertIn("data/records.json: ", self.on_github("sync", rc=2))
+            self.assertEqual(self.outputs(), before)
+
+    def test_a_missing_setting_is_named_even_if_the_records_are_damaged_too(self):
+        """An edit of fixlog.json never reads the facts, so for one the records alone would be the wrong advice."""
+        self.write_fixlog_json(user="octo", repositories=["octo/lamp"])
+        self.cli("sync")
+        self.write_fixlog_json(user="octo")
+        edits = (("add", "octo/lamp#4"), ("exclude", "octo/lamp#4"))
+        for command in edits:
+            with self.subTest(command=command, records="usable"):
+                message = self.cli(*command, rc=2)
+                self.assertIn('fixlog.json has no "repositories".', message)
+                self.assertNotIn("data/records.json", message)
+        (self.root / "data/records.json").write_text("{}")
+        for command in edits:
+            with self.subTest(command=command, records="damaged"):
+                message = self.cli(*command, rc=2)
+                self.assertIn('fixlog.json has no "repositories".', message)
+                self.assertIn("data/records.json: ", message)
+        self.write_fixlog_json(user="octo", repositories=["octo/lamp"])
+        self.cli("exclude", "octo/lamp#4")
+        self.assertIn("data/records.json: ", self.cli("sync", rc=2))
 
     def test_settings_in_fixlog_json_alone_leave_no_trace_of_the_workflow(self):
         self.write_fixlog_json(user="octo", repositories=["octo/lamp"])

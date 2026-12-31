@@ -114,7 +114,7 @@ class GitHub:
     def request_json(self, path, request_description, question=None):
         """GitHub's answer and its headers. A question is sent along as JSON."""
         headers = {
-            "User-Agent": "FixLog/0.1",
+            "User-Agent": "Fixlog/0.1",
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
         }
@@ -350,7 +350,7 @@ def user_id_of(api, login):
     account, _ = api.get("/users/" + login)
     need(
         not isinstance(account, dict) or account.get("type") != "Organization",
-        f'"{login}" is an organization, and FixLog lists one person\'s fixes. Set "user" to that person\'s login.',
+        f'"{login}" is an organization, and Fixlog lists one person\'s fixes. Set "user" to that person\'s login.',
     )
     need(
         isinstance(account, dict)
@@ -661,6 +661,14 @@ def pull_request_facts(api, answer, repository, number, repository_facts, defaul
     )
 
 
+def is_public(api, repository):
+    try:
+        public_repository(api, repository)
+    except NotPublicOnGitHub:
+        return False
+    return True
+
+
 def named_repository_facts(api, repository):
     """GitHub's record of a repository named in the settings or an entry, or an error that says what to do."""
     try:
@@ -684,9 +692,11 @@ def collect(api, config, previous=None):
     )
     sources = config["repositories"]
     excluded_refs = set(config["exclude"])
-    refs_in_entries = set()
+    refs_in_entries, refs_in_hidden_entries = set(), set()
     for entry in config["entries"]:
-        if entry_subject(entry) not in excluded_refs:
+        if entry_subject(entry) in excluded_refs:
+            refs_in_hidden_entries |= entry_refs(entry)
+        else:
             refs_in_entries |= entry_refs(entry)
     named_repositories = {source for source in sources if not wildcard_owner(source)}
     named_repositories |= {ref_parts(ref)[0] for ref in refs_in_entries}
@@ -713,9 +723,19 @@ def collect(api, config, previous=None):
             ):
                 found_refs.add(commit)
                 possible_links[issue][commit] = True
-    # Earlier credit is a reason to look again, not permission to keep it.
-    previous_credits = previous.get("auto", {})
-    for issue, credit in previous_credits.items():
+    # Earlier credit is a reason to look again, not permission to keep it. A hidden one waits until it is shown again.
+    earlier_credits = [
+        (issue, credit)
+        for issue, credits_of_issue in previous.get("hidden_credits", {}).items()
+        for credit in credits_of_issue
+    ]
+    earlier_credits.extend(previous.get("auto", {}).items())
+    previous_credits, hidden_credits = {}, defaultdict(list)
+    for issue, credit in earlier_credits:
+        if issue in excluded_refs or credit["ref"] in excluded_refs:
+            hidden_credits[issue].append({name: credit[name] for name in credit.keys() - {"title"}})
+            continue
+        previous_credits[issue] = credit
         if "comment_id" in credit:
             possible_links[issue].setdefault(credit["ref"], False)
         else:
@@ -737,6 +757,19 @@ def collect(api, config, previous=None):
         "candidates": [],
     }
     previous_repositories = previous.get("repos", {})
+    in_hidden_entries = {ref_parts(ref)[0] for ref in refs_in_hidden_entries}
+    hidden_repositories = in_hidden_entries | {ref_parts(ref)[0] for ref in excluded_refs}
+    for repository in sorted(hidden_repositories & previous_repositories.keys()):
+        if repository in facts_by_repository:
+            continue
+        if repository not in in_hidden_entries and not is_public(api, repository):
+            # Whatever Fixlog found by itself in a repository leaves the log when it turns private, also if it is hidden.
+            for issue in [ref for ref in hidden_credits if ref_parts(ref)[0] == repository]:
+                del hidden_credits[issue]
+            continue
+        # Keep which repository a hidden entry is from. Without it, a new one of the same name would pass for it later.
+        saved_facts = previous_repositories[repository]
+        snapshot["repos"][repository] = {name: saved_facts[name] for name in ("id", "fork")}
     for repository, repository_facts in facts_by_repository.items():
         need(
             repository not in previous_repositories
@@ -812,6 +845,8 @@ def collect(api, config, previous=None):
                 credit["title"] = title
     if credits:
         snapshot["auto"] = credits
+    if hidden_credits:
+        snapshot["hidden_credits"] = hidden_credits
     if suggestions:
         snapshot["suggestions"] = suggestions
     for repository, first_facts in facts_by_repository.items():

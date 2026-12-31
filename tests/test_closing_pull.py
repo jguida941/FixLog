@@ -143,6 +143,10 @@ class ClosingPull(FixesInCompass):
                 "a pull request of another repository",
                 {"__typename": "PullRequest", "url": "https://github.com/friend/lamp/pull/9"},
             ),
+            (
+                "a pull request of an owner with an old kind of name",
+                {"__typename": "PullRequest", "url": "https://github.com/Old_Name-/-/pull/9"},
+            ),
         ):
             with self.subTest(name):
                 self.setUp()
@@ -244,6 +248,21 @@ class ClosingPull(FixesInCompass):
             {**sound, "closer": {"__typename": "PullRequest", "url": None}},
             {**sound, "closer": {"__typename": "PullRequest", "url": ""}},
             {**sound, "closer": {"__typename": "PullRequest", "url": 9}},
+            *(
+                {**sound, "closer": {"__typename": "PullRequest", "url": url}}
+                for url in (
+                    "not-a-url",
+                    f"https://github.com/{COMPASS}",
+                    f"https://github.com/{COMPASS}/issues/9",
+                    f"https://github.com/{COMPASS}/pull/",
+                    f"https://github.com/{COMPASS}/pull/0",
+                    f"https://github.com/{COMPASS}/pull/9/files",
+                    f"https://github.com/{COMPASS}/pull/9\n",
+                    f"https://github.com/{COMPASS}/extra/pull/9",
+                    f"https://api.github.com/{COMPASS}/pull/9",
+                    f"http://github.com/{COMPASS}/pull/9",
+                )
+            ),
         ):
             with (
                 self.subTest(record=record),
@@ -317,7 +336,7 @@ class MergeCommits(FixesInCompass):
                 self.save()
                 self.cli("sync")
                 self.assertEqual(self.credited_changes(), {})
-        # In all of an owner's repositories, FixLog looks for the user's fixes only, so it suggests nothing here.
+        # In all of an owner's repositories, Fixlog looks for the user's fixes only, so it suggests nothing here.
         self.assertNotIn("suggestions", self.records())
 
     def test_a_wrong_credit_from_an_earlier_version_goes_away(self):
@@ -485,7 +504,7 @@ class MergeCommits(FixesInCompass):
         self.assertEqual(self.credited_changes(), {f"{COMPASS}#4": merge_commit})
 
     def test_a_merge_with_more_commits_than_github_lists_belongs_to_nobody(self):
-        """GitHub lists 250 commits. With the merge itself, 249 others are all that FixLog can check."""
+        """GitHub lists 250 commits. With the merge itself, 249 others are all that Fixlog can check."""
         for number_of_commits, counts in ((249, True), (250, False)):
             with self.subTest(number_of_commits=number_of_commits):
                 self.setUp()
@@ -663,7 +682,7 @@ class TestsOfAMergeCommit(FixesInCompass):
         sha = pull["merge_commit_sha"]
         test_url = f"https://github.com/{COMPASS}/blob/{sha}/tests/test_needle.py"
         for pull_title in ("Point north", "Fixes #4"):
-            # Before FixLog read titles, the user linked the merge commit and its test by hand.
+            # Before Fixlog read titles, the user linked the merge commit and its test by hand.
             pull["title"] = pull_title
             implementations = (
                 []

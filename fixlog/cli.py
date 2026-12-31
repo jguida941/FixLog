@@ -26,10 +26,11 @@ from .model import (
     ref_parts,
     review_suggestions,
     test_links_and_stale_paths,
+    validate_saved_records,
     validate_snapshot,
     validated_config,
 )
-from .render import MARK, render
+from .render import MARK, MARK_BEFORE_RENAME, render
 from .workflow_settings import settings_in_force
 
 # The files of a log, inside its folder.
@@ -114,13 +115,14 @@ def utc_today():
 def snapshot_facts_to_compare(snapshot, include_candidates=True):
     """The part of a snapshot that has to differ before a refresh saves a new one.
 
-    The check date and the position of a known default branch are left out. The list of candidates is optional.
+    The check date, the settings of the workflow and the position of a known default branch are left out. The list
+    of candidates is optional.
     """
     return {
         **{
             name: value
             for name, value in snapshot.items()
-            if name != "checked" and (include_candidates or name != "candidates")
+            if name not in ("checked", "workflow") and (include_candidates or name != "candidates")
         },
         "repos": {
             name: {
@@ -168,11 +170,13 @@ class Log:
         self.bytes_at_start = self.current_bytes()
         fixlog_json_bytes, records_bytes = self.bytes_at_start
         self.fixlog_json = parse_fixlog_json(fixlog_json_bytes)
-        self.records = (
-            None
-            if records_bytes is None
-            else json.loads(records_bytes, object_pairs_hook=object_without_duplicate_keys)
-        )
+        if records_bytes is None:
+            self.records = None
+        else:
+            self.records = json.loads(
+                records_bytes, object_pairs_hook=object_without_duplicate_keys
+            )
+            need(isinstance(self.records, dict), "data/records.json must hold one JSON object.")
         self.config, self.workflow_record = settings_in_force(root, self.fixlog_json, self.records)
 
     def current_bytes(self):
@@ -196,7 +200,10 @@ class Log:
     def need_generated_readme(self):
         readme = self.root / README
         need(
-            not readme.exists() or readme.read_text(encoding="utf-8").startswith(MARK + "\n"),
+            not readme.exists()
+            or readme.read_text(encoding="utf-8").startswith(
+                (MARK + "\n", MARK_BEFORE_RENAME + "\n")
+            ),
             "Refusing to overwrite an existing, non-generated README.",
         )
 
@@ -204,6 +211,7 @@ class Log:
         """Write the README of a snapshot, and the snapshot itself if it isn't the saved one."""
         readme = self.readme_of(snapshot)
         self.need_unchanged_files()
+        self.need_generated_readme()
         if snapshot is not self.records:
             replace_file(self.root / RECORDS, json_bytes(snapshot))
         replace_file(self.root / README, readme)
@@ -325,7 +333,6 @@ def check(log, args):
 
 def build(log, args):
     with writer_lock(log.root):
-        log.need_generated_readme()
         log.save(log.saved_snapshot())
     print("Built README from saved observations.")
 
@@ -342,9 +349,9 @@ def sync(log, args):
 
 
 def refreshed_snapshot(log, changes_only):
-    """What GitHub says now, or the saved records themselves if nothing in them has to change this month."""
+    """What GitHub says now, or the saved records if none of their facts has to change this month."""
     if log.records is not None:
-        validate_snapshot(log.records, before_sync=True)
+        validate_saved_records(log.records, before_sync=True)
         need(
             log.records["user"] == log.config["user"],
             "Profile user changed; initialize a separate history.",
@@ -356,17 +363,20 @@ def refreshed_snapshot(log, changes_only):
         if any(True for _ in credited_changes(entry, snapshot))
     )
     snapshot["checked"] = utc_today()
-    if log.workflow_record:
-        snapshot["workflow"] = log.workflow_record
-    validate_snapshot(snapshot)
+    workflow = {"workflow": log.workflow_record} if log.workflow_record else {}
+    validate_snapshot({**snapshot, **workflow})
     if (
         log.records is not None
         and log.records.get("checked", "")[:7] == snapshot["checked"][:7]
         and snapshot_facts_to_compare(log.records, not changes_only)
         == snapshot_facts_to_compare(snapshot, not changes_only)
     ):
-        return log.records
-    return snapshot
+        if log.records.get("workflow") == log.workflow_record:
+            return log.records
+        # Only the settings are new, such as the layout. The saved check and its day stay, with what review lists now.
+        saved_check = {name: value for name, value in log.records.items() if name != "workflow"}
+        snapshot = {**saved_check, "candidates": snapshot["candidates"]}
+    return {**snapshot, **workflow}
 
 
 def print_newly_and_no_longer_counted(records, snapshot, changes_only):

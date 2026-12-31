@@ -1,4 +1,4 @@
-"""FixLog waits and asks again when GitHub is briefly unavailable or its search limit is used up, and only then."""
+"""Fixlog waits and asks again when GitHub is briefly unavailable or its search limit is used up, and only then."""
 
 from contextlib import redirect_stderr, redirect_stdout
 from email.message import Message

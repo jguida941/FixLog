@@ -1,6 +1,6 @@
 """Settings from the workflow file of a log.
 
-On GitHub, the FixLog workflow hands over the values that stand under "with:". The records keep them, so that a
+On GitHub, the Fixlog workflow hands over the values that stand under "with:". The records keep them, so that a
 computer uses the same ones, and keep a fingerprint of the workflow file, so that a computer notices a newer file.
 """
 
@@ -10,11 +10,13 @@ import os
 import re
 
 from .model import (
+    Problem,
     is_login,
     need,
     need_fields,
     normalize_github_login,
     normalize_repository_name,
+    validate_saved_records,
     validated_config,
 )
 
@@ -65,7 +67,7 @@ def workflow_record_from_inputs(root, workflow_inputs):
         name: text for name, text in json.loads(workflow_inputs).items() if text not in ("", None)
     }
     for name in input_texts:
-        need(name in SETTING_PARSERS, f'The workflow sets "{name}", which isn\'t a FixLog setting.')
+        need(name in SETTING_PARSERS, f'The workflow sets "{name}", which isn\'t a Fixlog setting.')
     path = os.environ["GITHUB_WORKFLOW_REF"].split("@")[0].split("/", 2)[2]
     return {
         "path": path,
@@ -125,6 +127,12 @@ def settings_in_force(root, fixlog_json, records):
         config.setdefault("user", workflow_record["owner"])
         config.setdefault("repositories", [workflow_record["owner"] + "/*"])
     missing = " and ".join(f'"{name}"' for name in ("user", "repositories") if name not in config)
+    advice = "let GitHub run it once and pull the result."
+    if missing and workflow_inputs is None and records is not None:
+        try:
+            validate_saved_records(records, before_sync=True)
+        except Problem as exc:
+            advice = f"Fixlog can't read their copy in the records. {exc}"
     need(
         not missing,
         (
@@ -132,7 +140,8 @@ def settings_in_force(root, fixlog_json, records):
             if fixlog_json is None
             else f"fixlog.json has no {missing}."
         )
-        + " If a workflow file holds the settings, let GitHub run it once and pull the result."
+        + " If a workflow file holds the settings, "
+        + advice
         + (
             " If not, create fixlog.json with fixlog init, or by hand as GUIDE.md shows."
             if fixlog_json is None

@@ -138,7 +138,7 @@ class LocalRefresh:
     def commit_unrelated_file(self):
         (self.writer / "tracked.txt").write_text("Committed before the workflow runs\n")
         self.git("add", "tracked.txt", cwd=self.writer)
-        self.git("commit", "-m", "Add a file that FixLog doesn't own", cwd=self.writer)
+        self.git("commit", "-m", "Add a file that Fixlog doesn't own", cwd=self.writer)
         self.git("push", cwd=self.writer)
         self.git("pull", cwd=self.job)
         self.original = self.remote_head()
@@ -181,6 +181,57 @@ class WorkflowRefresh(LocalRefresh, unittest.TestCase):
         self.assertNotIn("No generated changes", result.stdout)
         self.assertEqual(self.remote_head(), remote)
         self.assertEqual(self.git("rev-parse", "HEAD", cwd=self.job), self.original)
+
+    def test_settings_that_are_not_in_the_commit_are_refused(self):
+        def edit():
+            (self.job / "fixlog.json").write_text('{"layout": "list"}\n')
+
+        def edit_and_stage():
+            edit()
+            self.git("add", "fixlog.json", cwd=self.job)
+
+        def stage_and_put_back():
+            committed = (self.job / "fixlog.json").read_text()
+            edit_and_stage()
+            (self.job / "fixlog.json").write_text(committed)
+
+        def delete():
+            (self.job / "fixlog.json").unlink()
+
+        def make_and_ignore():
+            edit()
+            (self.job / ".git/info/exclude").write_text("fixlog.json\n")
+
+        # Without the file in the repository, an earlier step can still make one.
+        for change in (edit, edit_and_stage, make_and_ignore):
+            for mode in ("check", "commit"):
+                with self.subTest(change=change.__name__, mode=mode, committed=False):
+                    self.assert_settings_refused(change, mode)
+        (self.writer / "fixlog.json").write_text('{"layout": "table"}\n')
+        self.git("add", "fixlog.json", cwd=self.writer)
+        self.git("commit", "-m", "Add settings", cwd=self.writer)
+        self.git("push", cwd=self.writer)
+        self.git("pull", cwd=self.job)
+        for change in (edit, edit_and_stage, stage_and_put_back, delete):
+            for mode in ("check", "commit"):
+                with self.subTest(change=change.__name__, mode=mode, committed=True):
+                    self.assert_settings_refused(change, mode)
+        self.assert_ok(self.check_checkout())
+        self.generate()
+        self.assert_ok(self.commit_generated_files())
+        self.assertEqual(self.git("show", "HEAD:README.md", cwd=self.job), "Refreshed view")
+
+    def assert_settings_refused(self, change, mode):
+        remote = self.remote_head()
+        change()
+        self.generate()
+        result = self.step(mode)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("fixlog.json has changes that aren't committed", result.stderr)
+        self.assertEqual(self.remote_head(), remote)
+        self.git("reset", "--hard", cwd=self.job)
+        self.git("clean", "-fdx", cwd=self.job)
+        (self.job / ".git/info/exclude").unlink(missing_ok=True)
 
     def test_action_checks_before_the_sync_and_again_before_it_publishes(self):
         action = (ROOT / "action.yml").read_text()
@@ -387,7 +438,7 @@ class WorkflowRefresh(LocalRefresh, unittest.TestCase):
         self.job.mkdir()
         result = self.check_checkout()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Add actions/checkout before FixLog", result.stderr)
+        self.assertIn("Add actions/checkout before Fixlog", result.stderr)
 
     def test_a_push_without_write_access_names_the_permission(self):
         # Both errors were recorded on GitHub's runner: a read-only token, and a checkout without stored credentials.

@@ -51,7 +51,7 @@ class Guide(unittest.TestCase):
         self.assertIn("permissions:\n  contents: write\n", self.whole_workflow)
         self.assertRegex(
             self.whole_workflow,
-            r"    uses: jguida941/FixLog/\.github/workflows/fixlog\.yml@[0-9a-f]{40}\n    with:\n",
+            r"    uses: jguida941/fixlog/\.github/workflows/fixlog\.yml@[0-9a-f]{40}\n    with:\n",
         )
         self.assertNotIn("steps:", self.whole_workflow)
 
@@ -84,11 +84,11 @@ class Guide(unittest.TestCase):
         )
         self.assertRegex(
             self.job_with_own_steps,
-            r"uses: jguida941/FixLog@[0-9a-f]{40}\n +with:\n +commit: true\n",
+            r"uses: jguida941/fixlog@[0-9a-f]{40}\n +with:\n +commit: true\n",
         )
 
     def test_the_workflows_and_the_command_use_the_same_revision(self):
-        revisions = re.findall(r"jguida941/FixLog\S*@([0-9a-f]{40})", "".join(DOCUMENTS.values()))
+        revisions = re.findall(r"jguida941/fixlog\S*@([0-9a-f]{40})", "".join(DOCUMENTS.values()))
         self.assertEqual((len(revisions), len(set(revisions))), (3, 1))
 
     def test_links_to_a_heading_lead_to_one(self):
@@ -132,7 +132,7 @@ class Guide(unittest.TestCase):
         printed_text = "".join(source.read_text(encoding="utf-8") for source in sources)
         for message in messages:
             if message == "is not defined in the referenced workflow":
-                continue  # GitHub prints this one, before FixLog starts.
+                continue  # GitHub prints this one, before Fixlog starts.
             with self.subTest(message=message):
                 self.assertIn(message.replace("HTTP 503", "HTTP {error.code}"), printed_text)
 

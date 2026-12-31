@@ -1,4 +1,4 @@
-"""With "issue_titles" an entry that FixLog found by itself shows the title of its issue on GitHub."""
+"""With "issue_titles" an entry that Fixlog found by itself shows the title of its issue on GitHub."""
 
 import json
 from pathlib import Path

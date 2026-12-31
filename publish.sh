@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# publish.sh check    stop unless this checkout is the newest commit of the log's default branch
+# publish.sh check    stop unless this checkout is the newest commit of the log's default branch and fixlog.json is committed
 # publish.sh commit   the same check, then commit and push the two generated files
 set -euo pipefail
 
@@ -9,7 +9,7 @@ lookup_failed() {
 }
 
 git rev-parse --git-dir >/dev/null ||
-  stop "There is no checkout to publish from. Add actions/checkout before FixLog in the workflow."
+  stop "There is no checkout to publish from. Add actions/checkout before Fixlog in the workflow."
 default_branch=${FIXLOG_DEFAULT_BRANCH:-}
 default_branch_ref="refs/heads/$default_branch"
 [[ -n "$default_branch" && "$GITHUB_REF" == "$default_branch_ref" ]] ||
@@ -25,6 +25,9 @@ if [[ "$remote_ref" != "$default_branch_ref" || "$remote_sha" != "$checkout_sha"
     "$checkout_sha" "$default_branch_ref" "$remote_sha" "$remote_ref" >&2
   stop "Use Actions > $GITHUB_WORKFLOW > Run workflow on the current default branch. Do not rerun the old event."
 fi
+uncommitted_settings=$(git status --porcelain --ignored -- fixlog.json)
+[[ -z "$uncommitted_settings" ]] ||
+  stop "fixlog.json has changes that aren't committed, so the published README wouldn't match it. Commit and push fixlog.json first."
 [[ "${1:-}" == commit ]] || exit 0
 
 generated_files=(README.md data/records.json)

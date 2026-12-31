@@ -118,6 +118,53 @@ class Layout(unittest.TestCase):
             self.whole_list(),
         )
 
+    def test_a_pull_request_and_a_commit_of_the_same_day_are_both_linked_with_their_tests(self):
+        pull, commit = "also--made-up/project!11", "also--made-up/project@" + "e" * 40
+        pull_date = self.snapshot["items"][pull]["date"]
+        entry = self.entry_titled("A page without a title stopped the build")
+        [pull_test] = entry["regression_tests"]
+        entry["implementations"].append({"ref": commit, "relation": "full"})
+        entry["regression_tests"].append(
+            {"implementation": commit, "path": "tests/test_pages.py", "revision": "e" * 40}
+        )
+        self.assertEqual((pull_test["implementation"], pull_date), (pull, "2026-01-31"))
+        pull_link = f"[PR #11]({PROJECT}/pull/11)"
+        pull_test_url = f"{PROJECT}/blob/{'5' * 40}/tests/test_titles.py#L5-L9"
+        commit_url = f"{PROJECT}/commit/{'e' * 40}"
+        commit_test_url = f"{PROJECT}/blob/{'e' * 40}/tests/test_pages.py"
+        for commit_date, fixes_in_table, tests_in_table, links_in_list in (
+            (
+                "2026-01-30",
+                pull_link,
+                f"[test]({pull_test_url})",
+                f"{pull_link} · [Regression test]({pull_test_url})",
+            ),
+            (
+                pull_date,
+                f"{pull_link}, [eeeeeeeee]({commit_url})",
+                f"[test]({pull_test_url}), [test 2]({commit_test_url})",
+                f"{pull_link} · [Commit eeeeeeeee]({commit_url}) · "
+                f"[Regression test]({pull_test_url}) · [Regression test 2]({commit_test_url})",
+            ),
+            (
+                "2026-02-01",
+                f"[eeeeeeeee]({commit_url})",
+                f"[test]({commit_test_url})",
+                f"[Commit eeeeeeeee]({commit_url}) · [Regression test]({commit_test_url})",
+            ),
+        ):
+            with self.subTest(commit_date=commit_date):
+                self.snapshot["items"][commit] = {
+                    **self.snapshot["items"][pull],
+                    "state": "default",
+                    "date": commit_date,
+                    "sha": "e" * 40,
+                }
+                self.assertIn(f" | {fixes_in_table} | {tests_in_table} |\n", self.readme())
+                self.assertIn(
+                    f"<br>[Issue #10]({PROJECT}/issues/10) · {links_in_list}", self.whole_list()
+                )
+
     def test_the_list_has_the_entries_of_the_table_in_the_same_order(self):
         issue_or_change_url = r"\(https://github\.com/([\w/-]+(?:issues|commit)/\w+)\)"
         table_rows = self.readme().split("| --- |\n")[1].split("\n\n")[0].splitlines()

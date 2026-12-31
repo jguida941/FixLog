@@ -266,7 +266,7 @@ def bug_labels(config):
 
 
 def neutral_title(issue):
-    """The title of an issue that FixLog found by itself, as long as nobody typed one: none of GitHub's words."""
+    """The title of an issue that Fixlog found by itself, as long as nobody typed one: none of GitHub's words."""
     return f"Public issue #{ref_parts(issue)[2]}"
 
 
@@ -323,17 +323,20 @@ def visible_entries(config, snapshot):
 
 
 def review_suggestions(config, snapshot):
-    """The saved links that the user hasn't excluded, for issues that no entry links a change to yet."""
-    linked_subjects = {
-        entry_subject(entry)
-        for entry in visible_entries(config, snapshot)
-        if entry["implementations"]
+    """The saved links that the user hasn't linked or excluded, for issues that no entry links a fix to yet."""
+    entries = list(visible_entries(config, snapshot))
+    fixed_subjects = {entry_subject(entry) for entry in entries if has_fix_link(entry)}
+    linked_pairs = {
+        (entry_subject(entry), link["ref"])
+        for entry in entries
+        for link in entry["implementations"]
     }
     excluded_refs = set(config["exclude"])
     return [
         suggestion
         for suggestion in snapshot.get("suggestions", [])
-        if suggestion["issue"] not in linked_subjects
+        if suggestion["issue"] not in fixed_subjects
+        and (suggestion["issue"], suggestion["ref"]) not in linked_pairs
         and suggestion["issue"] not in excluded_refs
         and suggestion["ref"] not in excluded_refs
     ]
@@ -528,7 +531,16 @@ def validate_snapshot(snapshot, *, before_sync=False):
     need_fields(
         snapshot,
         ("version", "user", "repos", "items", "candidates"),
-        ("user_id", "verified", "auto", "suggestions", "checked", "counted", "workflow"),
+        (
+            "user_id",
+            "verified",
+            "auto",
+            "hidden_credits",
+            "suggestions",
+            "checked",
+            "counted",
+            "workflow",
+        ),
     )
     need("checked" not in snapshot or is_date(snapshot["checked"]), "Invalid recorded check date.")
     user_id = snapshot.get("user_id")
@@ -585,7 +597,25 @@ def validate_snapshot(snapshot, *, before_sync=False):
         isinstance(credits, dict) and isinstance(suggestions, list), "Malformed discovery records."
     )
     for issue, credit in credits.items():
-        validate_credit(issue, credit, snapshot)
+        validate_credit(issue, credit, repositories, optional_fields=("title",))
+        change_facts, issue_facts = items.get(credit["ref"], {}), items.get(issue, {})
+        need(
+            change_facts.get("own") is True
+            and change_facts.get("state") in STATES_ON_DEFAULT_BRANCH
+            and issue_facts.get("state") == "closed"
+            and change_facts.get("sha") == credit["revision"],
+            "Invalid recorded closure binding.",
+        )
+    hidden_credits = snapshot.get("hidden_credits", {})
+    need(isinstance(hidden_credits, dict), "Malformed discovery records.")
+    for issue, credits_of_issue in hidden_credits.items():
+        need(
+            isinstance(credits_of_issue, list) and credits_of_issue, "Malformed discovery records."
+        )
+        for credit in credits_of_issue:
+            validate_credit(issue, credit, repositories)
+        changes = [credit["ref"] for credit in credits_of_issue]
+        need(len(changes) == len(set(changes)), "Duplicate hidden credit.")
     suggested_links = set()
     for suggestion in suggestions:
         need_fields(suggestion, ("issue", "ref"))
@@ -640,27 +670,22 @@ def validate_facts(ref, facts, snapshot, before_sync):
     )
 
 
-def validate_credit(issue, credit, snapshot):
-    """Check that the records themselves support a credit that FixLog gave without the user."""
-    repositories, items = snapshot["repos"], snapshot["items"]
+def validate_credit(issue, credit, repositories, optional_fields=()):
+    """Check a credit that Fixlog gave without the user, apart from what the records say of its issue and its change."""
     repository, _, _ = ref_parts(need_tracked_ref(issue, repositories, "#"))
     comes_from_comment = isinstance(credit, dict) and "comment_id" in credit
     need_fields(
         credit,
         ("ref", "revision", "event_id", "comment_id" if comes_from_comment else "bug_label"),
-        ("title",),
+        optional_fields,
     )
     need("title" not in credit or is_printable_line(credit["title"]), "Invalid saved issue title.")
     change = need_tracked_ref(credit["ref"], repositories, "!" if comes_from_comment else "!@")
-    change_facts, issue_facts = items.get(change, {}), items.get(issue, {})
     need(
         ref_parts(change)[0] == repository
         and not repositories[repository]["fork"]
-        and change_facts.get("own") is True
-        and change_facts.get("state") in STATES_ON_DEFAULT_BRANCH
-        and issue_facts.get("state") == "closed"
         and isinstance(credit["revision"], str)
-        and change_facts.get("sha") == credit["revision"]
+        and SHA_PATTERN.fullmatch(credit["revision"])
         and type(credit["event_id"]) is int
         and credit["event_id"] > 0,
         "Invalid recorded closure binding.",
@@ -678,9 +703,19 @@ def validate_credit(issue, credit, snapshot):
         )
 
 
+def validate_saved_records(records, *, before_sync=False):
+    """Check what data/records.json held. A refusal names that file, so that nobody looks in the settings."""
+    try:
+        validate_snapshot(records, before_sync=before_sync)
+    except Problem as exc:
+        raise Problem(f"data/records.json: {exc}") from None
+    except (KeyError, TypeError, ValueError, AttributeError):
+        raise Problem("data/records.json: missing, unreadable or malformed input.") from None
+
+
 def need_snapshot_for(config, snapshot):
     """Check the records, and that they belong to the user and the repositories in the settings."""
-    validate_snapshot(snapshot)
+    validate_saved_records(snapshot)
     need(snapshot["user"] == config["user"], "Snapshot belongs to another configuration.")
     need(
         all(is_tracked(repository, config["repositories"]) for repository in snapshot["repos"])
