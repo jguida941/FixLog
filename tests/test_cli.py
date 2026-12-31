@@ -310,6 +310,16 @@ class Run(unittest.TestCase):
         self.cli("sync", rc=2)
         self.assertEqual(before, self.outputs())
 
+    def test_a_search_that_github_calls_incomplete_stops_the_sync_even_if_its_numbers_agree(self):
+        self.cli("sync")
+        before = self.outputs()
+        self.api.responses["!", 1] = (
+            {"incomplete_results": True, "total_count": 0, "items": []},
+            False,
+        )
+        self.assertIn("Search incomplete", self.cli("sync", rc=2))
+        self.assertEqual(self.outputs(), before)
+
     def test_a_repository_that_github_does_not_call_public_is_refused_even_if_it_can_be_read(self):
         public = dict(self.api.repo)
         without_visibility = {name: value for name, value in public.items() if name != "visibility"}
@@ -376,6 +386,7 @@ class Run(unittest.TestCase):
             {"visibility": "internal"},
             {"full_name": "octo/replacement"},
             {"default_branch": "trunk"},
+            {"fork": True},
         ):
             with self.subTest(changes=changes):
                 self.api.calls.clear()
@@ -986,6 +997,24 @@ class Run(unittest.TestCase):
                     (content + "\n", readme),
                 )
                 path.write_text(content)
+
+    def test_a_push_to_the_default_branch_during_a_sync_stops_it_and_keeps_the_log(self):
+        self.cli("sync")
+        before, original_get = self.outputs(), self.api.get
+
+        def push_after_the_first_look(path):
+            answer = original_get(path)
+            if path == f"/repos/{REPO}/commits/main":
+                self.api.tip = "e" * 40
+            return answer
+
+        with patch.object(self.api, "get", side_effect=push_after_the_first_look):
+            self.assertIn("Default branch moved", self.cli("sync", rc=2))
+        self.assertEqual(self.outputs(), before)
+
+    def test_a_comparison_that_contradicts_itself_stops_the_sync(self):
+        self.api.compare["merge_base_commit"] = {"sha": "d" * 40}  # The status still says "ahead".
+        self.assertIn("Contradictory ancestry", self.cli("sync", rc=2))
 
     def test_a_readme_written_by_hand_during_a_sync_is_kept(self):
         original_get = self.api.get

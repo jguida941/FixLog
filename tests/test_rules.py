@@ -1,3 +1,4 @@
+from itertools import combinations
 import unittest
 
 from fixlog.model import (
@@ -68,6 +69,52 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.answer(), "Partial contribution")
         self.state["repos"]["example/app"]["fork"] = True
         self.assertEqual(self.answer(), "In fork")
+
+    def label_of_linked(self, newer, older):
+        """The label of an entry that links two changes, given as their repository, state and link."""
+        self.entry["implementations"] = []
+        for number, (repository, state, link) in enumerate((older, newer), start=20):
+            change = f"{repository}!{number}"
+            self.entry["implementations"].append({"ref": change, "relation": "full", **link})
+            self.state["items"][change] = {
+                "own": True,
+                "state": state,
+                "date": f"2026-01-{number}",
+                "sha": f"{number}" * 20,
+            }
+        return self.answer()
+
+    def test_of_several_changes_the_one_that_got_furthest_gives_the_label_however_old_it_is(self):
+        self.state["repos"]["octo/fork"] = {"id": 24, "fork": True}
+        self.state["repos"]["octo/tool"] = {"id": 25, "fork": False}
+        changes = {  # From the change that got least far to the one that got furthest.
+            "Reverted": ("example/app", "merged-default", {"reverted_by": self.pr}),
+            "Closed without merge": ("example/app", "closed-unmerged", {}),
+            "Proposed": ("example/app", "open", {}),
+            "Historical merge only": ("example/app", "merged-not-contained", {}),
+            "In fork": ("octo/fork", "merged-default", {}),
+            "Partial contribution": ("example/app", "merged-default", {"relation": "partial"}),
+            "Merged": ("example/app", "merged-default", {}),
+        }
+        for less, more in combinations(changes, 2):
+            with self.subTest(less=less, more=more):
+                self.assertEqual(
+                    self.label_of_linked(newer=changes[less], older=changes[more]), more
+                )
+        # These got as far as the one with the label before them. Of the two, the newer change gives the label.
+        equals = {
+            "Historical merge only": (
+                "Merged into another branch",
+                ("example/app", "merged-other", {}),
+            ),
+            "In fork": ("In another repository", ("octo/tool", "merged-default", {})),
+        }
+        for label, (equal_label, change) in equals.items():
+            with self.subTest(label=label, equal_label=equal_label):
+                self.assertEqual(self.label_of_linked(newer=changes[label], older=change), label)
+                self.assertEqual(
+                    self.label_of_linked(newer=change, older=changes[label]), equal_label
+                )
 
     def test_revert_is_not_another_authors_fix(self):
         rev = "example/app!14"
