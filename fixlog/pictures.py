@@ -1,21 +1,36 @@
-"""What the charts and the cards have in common: each is an SVG file with its colors for light and for dark.
+"""What the charts and the cards have in common: each is an SVG file for light and one for dark.
 
-The README shows it with <img>. A browser then tells the picture whether the place around it is light or dark, and
-GitHub sets that for its pages by the reader's own GitHub setting. With <picture>, the README would choose between two
-files itself, and it only knows the setting of the computer. Safari tells a picture the setting of the computer too, so
-every picture has a background of its own and can be read on a page of the other kind.
+The README has a link with each of the two, and GitHub's page hides one of them. So a reader sees the one for their own
+GitHub setting, in every browser. A picture that chose its colors itself would ask the browser, and Safari answers with
+the setting of the computer.
 """
 
 from html import escape
 from pathlib import Path
 import re
 
-
-def picture_file(name):
-    return Path("data", f"{name}.svg")
+MODES = ("light", "dark")
 
 
-def svg_file(width, height, description, fonts, colors, shapes, own_size=None, stretches=False):
+def picture_file(name, mode):
+    return Path("data", f"{name}-{mode}.svg")
+
+
+def picture_files(picture, colors):
+    """The path and text of the files of a chart or card, in light and in dark."""
+    return {picture_file(picture.name, mode): picture.svg(colors[mode]) for mode in MODES}
+
+
+def address_for_mode(address, mode):
+    """The address for a link that GitHub shows only to its readers in this mode. It goes by how the address ends.
+
+    A browser cuts off everything from ":~:" on before it opens the page. So a link to some lines of a file still opens
+    at these lines, and the reader never sees this ending.
+    """
+    return f"{address}{'' if '#' in address else '#'}:~:#gh-{mode}-mode-only"
+
+
+def svg_file(width, height, description, styles, shapes, own_size=None, stretches=False):
     """The text of the file. The description says in words what the picture shows.
 
     A picture that stretches fills the place it gets. Any other keeps its proportions there.
@@ -27,11 +42,7 @@ def svg_file(width, height, description, fonts, colors, shapes, own_size=None, s
         f'viewBox="0 0 {width} {height}"{stretching} role="img">',
         f"<title>{escaped_words(description)}</title>",
         "<style>",
-        *fonts,
-        *color_styles(colors["light"]),
-        "@media (prefers-color-scheme: dark) {",
-        *color_styles(colors["dark"]),
-        "}",
+        *styles,
         "</style>",
         *shapes,
         "</svg>",
@@ -39,21 +50,10 @@ def svg_file(width, height, description, fonts, colors, shapes, own_size=None, s
     return "\n".join(lines) + "\n"
 
 
-def color_styles(colors):
-    """The color of each class of shapes. A text without one of these classes has the secondary color."""
-    return [
-        f"text {{ fill: {colors.secondary_text} }}",
-        f".title, .name, .number {{ fill: {colors.text} }}",
-        f".bar, .project, .button {{ fill: {colors.accent} }}",
-        f".line {{ fill: none; stroke: {colors.border} }}",
-        f".background {{ fill: {colors.background} }}",
-    ]
-
-
-def frame(width, height):
+def frame(width, height, colors):
     """The background and the border around it."""
     return [
-        f'<rect class="background" width="{width}" height="{height}" rx="8"/>',
+        f'<rect width="{width}" height="{height}" rx="8" fill="{colors.background}"/>',
         f'<rect class="line" x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="7.5"/>',
     ]
 

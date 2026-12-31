@@ -13,7 +13,7 @@
 Last saved check: 2026-12-31 (UTC) · [Records](fixlog.json) · [GitHub facts](data/records.json) · [Make your own](https://github.com/jguida941/fixlog/blob/main/GUIDE.md)
 
 <p>
-<img src="data/fixes-over-time.svg" width="400" alt="28 fixes by year, 2016 to 2026. 2016: 20, 2017: 4, 2018: 3, 2019: 1.">
+<a href="data/fixes-over-time-light.svg#:~:#gh-light-mode-only"><img src="data/fixes-over-time-light.svg" width="400" alt="28 fixes by year, 2016 to 2026. 2016: 20, 2017: 4, 2018: 3, 2019: 1."></a><a href="data/fixes-over-time-dark.svg#:~:#gh-dark-mode-only"><img src="data/fixes-over-time-dark.svg" width="400" alt="28 fixes by year, 2016 to 2026. 2016: 20, 2017: 4, 2018: 3, 2019: 1."></a>
 </p>
 
 ## History

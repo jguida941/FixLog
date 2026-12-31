@@ -33,7 +33,7 @@ from .model import (
     validate_snapshot,
     validated_config,
 )
-from .pictures import picture_file
+from .pictures import picture_files
 from .render import MARK, MARK_BEFORE_RENAME, cards, charts, render
 from .workflow_settings import settings_in_force
 
@@ -219,7 +219,7 @@ class Log:
         colors = picture_colors(self.config)
         pictures = card_files(cards(self.config, snapshot), colors)
         for chart in charts(self.config, snapshot):
-            pictures[picture_file(chart.name)] = chart.svg(colors)
+            pictures |= picture_files(chart, colors)
         texts |= {path: f"{MARK}\n{svg}" for path, svg in pictures.items()}
         texts[README] = render(self.config, snapshot, self.fixlog_json is not None)
         return {

@@ -4,12 +4,13 @@ This file only draws. What stands on a card comes from render.py, and the colors
 """
 
 import itertools
+from pathlib import Path
 import re
 from typing import NamedTuple
 import unicodedata
 
 from .model import MONTH_NAMES, ref_parts
-from .pictures import picture_file, svg_file, text
+from .pictures import picture_files, svg_file, text
 from .themes import card_colors
 
 # The README puts a card's pictures in a box of GitHub's own, whose edge adds 5 pixels on each side.
@@ -18,22 +19,14 @@ UPPER_HEIGHT, BUTTON_HEIGHT = 88, 30
 MOST_BUTTONS_IN_A_ROW = 3
 TITLE_SIZE, SMALL_SIZE = 15, 12
 # The README sets the cards like words of a text. This picture shows nothing. It keeps neighbors 12 pixels apart.
-GAP_FILE = picture_file("card-gap")
+GAP_FILE = Path("data", "card-gap.svg")
 GAP = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>\n'
-# The names of the files of all cards. Those of earlier versions end with "-light.svg" or "-dark.svg".
+# The names of the files of all cards, also those of earlier versions.
 CARD_FILE_PATTERN = "card-*.svg"
-
-# The fonts of GitHub's own pages.
-FONTS = [
-    'text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, '
-    f"sans-serif; font-size: {SMALL_SIZE}px }}",
-    ".project, .button { font-weight: 600 }",
-    f".title {{ font-size: {TITLE_SIZE}px; font-weight: 600 }}",
-]
 
 
 def card_name(issue_or_change):
-    """The name of a card's file without its ending, such as "card-owner.repo.issue-6". No two cards share it.
+    """The start of the names of a card's files, such as "card-owner.repo.issue-6". No two cards share it.
 
     The first dot ends the owner, because an owner's name has none.
     """
@@ -52,7 +45,7 @@ class Button(NamedTuple):
 
     @property
     def name(self):
-        """The name of its file without the ending. Buttons that look the same share it, also those of different cards.
+        """The start of the names of its files. Buttons that look the same share them, also those of different cards.
 
         A card's own name has a dot in it, so it is never one of these.
         """
@@ -76,10 +69,8 @@ class Button(NamedTuple):
             width,
             BUTTON_HEIGHT,
             self.description,
-            FONTS,
-            colors,
+            styles(colors),
             [
-                background(width, BUTTON_HEIGHT),
                 f'<path class="line" d="M{left} 0.5H{right}"/>',
                 *(['<path class="line" d="M0.5 9V25"/>'] if self.place > 1 else []),
                 text("button", (left + right) / 2, 21.5, self.label, anchor="middle"),
@@ -156,27 +147,30 @@ class Card(NamedTuple):
             # Every card with one row of buttons or none is equally high.
             height += BUTTON_HEIGHT
             shapes.append(text("state", MARGIN, 102, shortened(self.state, SMALL_SIZE, room)))
-        shapes.insert(0, background(WIDTH, height))
-        return svg_file(WIDTH, height, self.description, FONTS, colors, shapes, stretches=True)
+        return svg_file(WIDTH, height, self.description, styles(colors), shapes, stretches=True)
 
 
-def background(width, height):
-    """It has the color of GitHub's box around it, so nobody sees where the picture ends."""
-    return f'<rect class="background" width="{width}" height="{height}"/>'
+def styles(colors):
+    """The styles of all pictures of a card. They have no background, so GitHub's box shows through."""
+    return [
+        # These are the fonts of GitHub's own pages.
+        'text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, '
+        f"sans-serif; font-size: {SMALL_SIZE}px; fill: {colors.secondary_text} }}",
+        f".project, .button {{ font-weight: 600; fill: {colors.accent} }}",
+        f".title {{ font-size: {TITLE_SIZE}px; font-weight: 600; fill: {colors.text} }}",
+        f".line {{ stroke: {colors.border} }}",
+    ]
 
 
 def card_files(cards, colors):
     """The path and text of the files of all cards. The colors are those of the charts."""
     if not cards:
         return {}
-    pictures = [
-        picture for card in cards for picture in (card, *itertools.chain(*card.button_rows))
-    ]
-    colors = card_colors(colors)
-    return {
-        GAP_FILE: GAP,
-        **{picture_file(picture.name): picture.svg(colors) for picture in pictures},
-    }
+    texts = {GAP_FILE: GAP}
+    for card in cards:
+        for picture in (card, *itertools.chain(*card.button_rows)):
+            texts |= picture_files(picture, card_colors(colors))
+    return texts
 
 
 def two_lines(title, size, room):

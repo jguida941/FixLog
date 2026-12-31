@@ -4,18 +4,17 @@ This file only draws. Which fixes count comes from render.py, and the colors com
 """
 
 from collections import Counter
+from pathlib import Path
 from typing import NamedTuple
 
 from .model import MONTH_NAMES, month_from_number, month_number
-from .pictures import frame, picture_file, svg_file, text
+from .pictures import MODES, frame, picture_file, svg_file, text
 
 # A picture that a later version doesn't draw any more keeps its name here, so that a log's old files are still removed.
 CHART_NAMES = ("fixes-over-time", "fixes-by-project")
-CHART_FILES = tuple(map(picture_file, CHART_NAMES))
-# Earlier versions had a file for light and one for dark.
-OLD_CHART_FILES = tuple(
-    picture_file(f"{name}-{mode}") for name in CHART_NAMES for mode in ("light", "dark")
-)
+CHART_FILES = tuple(picture_file(name, mode) for name in CHART_NAMES for mode in MODES)
+# Earlier versions had one file for both light and dark.
+OLD_CHART_FILES = tuple(Path("data", f"{name}.svg") for name in CHART_NAMES)
 
 WIDTH, HEIGHT, MARGIN = 400, 240, 20
 PLOT_WIDTH = WIDTH - 2 * MARGIN
@@ -46,13 +45,16 @@ class Chart(NamedTuple):
             self.description,
             [
                 'text { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; '
-                "font-size: 12px }",
-                ".title { font-size: 15px; font-weight: 600 }",
-                ".name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }",
+                f"font-size: 12px; fill: {colors.secondary_text} }}",
+                f".title {{ font-size: 15px; font-weight: 600; fill: {colors.text} }}",
+                ".name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; "
+                f"fill: {colors.text} }}",
+                f".number {{ fill: {colors.text} }}",
+                f".bar {{ fill: {colors.accent} }}",
+                f".line {{ fill: none; stroke: {colors.border} }}",
             ],
-            colors,
             [
-                *frame(WIDTH, self.height),
+                *frame(WIDTH, self.height, colors),
                 text("title", MARGIN, 31, self.title),
                 text("total", WIDTH - MARGIN, 31, self.total, anchor="end"),
                 *self.shapes,
