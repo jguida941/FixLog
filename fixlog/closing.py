@@ -168,40 +168,29 @@ def issue_timeline(api, issue):
     """
     repository, _, number = ref_parts(issue)
     state_changes, other_events = {}, []
-    for page in range(1, 11):
-        page_of_events, has_next_page = api.get(
-            f"/repos/{repository}/issues/{number}/timeline?per_page=100&page={page}"
-        )
+    events = read_every_page(
+        api,
+        f"/repos/{repository}/issues/{number}/timeline",
+        f"events in the timeline of {issue}",
+    )
+    for event in events:
+        need(isinstance(event, dict), "Invalid issue timeline item.")
+        event_name = event.get("event")
         need(
-            isinstance(page_of_events, list) and len(page_of_events) <= 100,
-            "Invalid issue timeline; history was not replaced.",
+            isinstance(event_name, str)
+            and event_name
+            and has_type(event, EVENT_FIELD_TYPES.get(event_name, {})),
+            "Malformed event in an issue timeline; history was not replaced.",
         )
-        need(
-            not has_next_page or page_of_events,
-            "Incomplete issue timeline; history was not replaced.",
-        )
-        for event in page_of_events:
-            need(isinstance(event, dict), "Invalid issue timeline item.")
-            event_name = event.get("event")
+        if event_name in ("closed", "reopened"):
+            event_id = event.get("id")
             need(
-                isinstance(event_name, str)
-                and event_name
-                and has_type(event, EVENT_FIELD_TYPES.get(event_name, {})),
-                "Malformed event in an issue timeline; history was not replaced.",
+                type(event_id) is int and event_id > 0 and event_id not in state_changes,
+                "Ambiguous issue timeline; history was not replaced.",
             )
-            if event_name in ("closed", "reopened"):
-                event_id = event.get("id")
-                need(
-                    type(event_id) is int and event_id > 0 and event_id not in state_changes,
-                    "Ambiguous issue timeline; history was not replaced.",
-                )
-                state_changes[event_id] = utc_moment(event.get("created_at")), event
-            elif event_name in EVENT_FIELD_TYPES:
-                other_events.append(event)
-        if not has_next_page:
-            break
-    else:
-        raise Problem("Incomplete issue timeline; history was not replaced.")
+            state_changes[event_id] = utc_moment(event.get("created_at")), event
+        elif event_name in EVENT_FIELD_TYPES:
+            other_events.append(event)
     if not state_changes:
         return None, (), other_events
     latest_time = max(time for time, _ in state_changes.values())

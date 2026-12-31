@@ -630,6 +630,42 @@ class Closure(unittest.TestCase):
         self.assertNotIn("auto", json.loads(self.outputs()[0]))
         self.assertNotIn(b"**Merged**", self.outputs()[1])
 
+    def test_a_history_in_several_pages_counts_only_if_every_page_that_github_promised_has_come(
+        self,
+    ):
+        self.cli("sync")
+        before = self.outputs()
+        read = self.api.get
+        label_events = [{"event": "labeled", "id": 1000 + number} for number in range(100)]
+
+        def sync_with(*pages, rc):
+            def get(path):
+                if "/issues/4/timeline?" not in path:
+                    return read(path)
+                page = int(path.rsplit("page=", 1)[1])
+                return deepcopy(pages[page - 1]), page < len(pages)
+
+            with patch.object(self.api, "get", get):
+                output = self.cli("sync", rc=rc)
+            self.assertEqual(self.outputs(), before)
+            return output
+
+        sync_with(self.api.events, rc=0)
+        sync_with(label_events, self.api.events, rc=0)
+        sync_with(self.api.events, label_events, label_events[:3], rc=0)
+        for pages in (
+            (label_events, []),
+            (self.api.events, []),
+            (label_events, [], self.api.events),
+            ([], self.api.events),
+            (label_events, {}),
+            (label_events, None),
+            (label_events, [*label_events, *self.api.events]),
+            ([label_events] * 11),
+        ):
+            with self.subTest([page and len(page) for page in pages]):
+                self.assertIn("timeline", sync_with(*pages, rc=2))
+
     def fail_read(self, path, code):
         api = self.api.get
         transport = GitHub()
