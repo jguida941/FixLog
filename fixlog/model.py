@@ -274,15 +274,17 @@ def has_typed_title(entry):
     return entry["title"] != neutral_title(entry_subject(entry))
 
 
-def visible_entries(config, snapshot):
-    """Yield the user's entries, with the automatic credit added where they linked no fix, then the automatic entries."""
+def automatic_entries(config, snapshot):
+    """An entry for each issue whose fix a sync found by itself, by issue.
+
+    Hidden issues and changes are left out, and so are credits that the setting "bug_labels" no longer allows.
+    """
     excluded_refs = set(config["exclude"])
     allowed_bug_labels = bug_labels(config)
-    automatic_entries = {}
+    entries = {}
     for issue, credit in snapshot.get("auto", {}).items():
         if issue in excluded_refs or credit["ref"] in excluded_refs:
             continue
-        title_on_github = credit.get("title") if config.get("issue_titles") else None
         if "comment_id" in credit and allowed_bug_labels:
             evidence_fields = {"maintainer_record": credit["comment_id"]}
             relation = "maintainer-link"
@@ -294,32 +296,40 @@ def visible_entries(config, snapshot):
             relation = "closure"
         else:
             continue
-        automatic_entries[issue] = {
+        title_on_github = credit.get("title") if config.get("issue_titles") else None
+        entries[issue] = {
             "issue": issue,
             "title": title_on_github or neutral_title(issue),
             **evidence_fields,
             "implementations": [{"ref": credit["ref"], "relation": relation}],
         }
+    return entries
+
+
+def visible_entries(config, snapshot):
+    """Yield the user's own entries, then the automatic ones. An issue that has both gets one entry.
+
+    The user's own fix replaces the automatic one. If they linked no fix, the automatic one is added to what they
+    wrote, unless they linked that very change as a reference.
+    """
+    excluded_refs = set(config["exclude"])
+    automatic = automatic_entries(config, snapshot)
     for entry in config["entries"]:
         issue_or_change = entry_subject(entry)
         if issue_or_change in excluded_refs:
             continue
-        automatic_entry = automatic_entries.pop(issue_or_change, None)
-        manually_linked_changes = {link["ref"] for link in entry["implementations"]}
-        if (
-            automatic_entry
-            and not has_fix_link(entry)
-            and automatic_entry["implementations"][0]["ref"] not in manually_linked_changes
-        ):
-            yield {
-                **automatic_entry,
-                **entry,
-                "title": entry["title"] if has_typed_title(entry) else automatic_entry["title"],
-                "implementations": automatic_entry["implementations"] + entry["implementations"],
-            }
-        else:
-            yield entry
-    yield from automatic_entries.values()
+        automatic_entry = automatic.pop(issue_or_change, None)
+        if automatic_entry is not None and not has_fix_link(entry):
+            (automatic_link,) = automatic_entry["implementations"]
+            if automatic_link["ref"] not in {link["ref"] for link in entry["implementations"]}:
+                entry = {
+                    **automatic_entry,  # For its evidence, such as "closing_record".
+                    **entry,
+                    "title": entry["title"] if has_typed_title(entry) else automatic_entry["title"],
+                    "implementations": [automatic_link, *entry["implementations"]],
+                }
+        yield entry
+    yield from automatic.values()
 
 
 def review_suggestions(config, snapshot):
@@ -479,9 +489,8 @@ def validate_entry(entry, sources, excluded_refs):
 
 class ChangeState(NamedTuple):
     kind: str
-    on_default_branch: (
-        bool | None
-    )  # Whether the recorded tip of the default branch has it. None: the records may name no tip.
+    # Whether the saved tip of the default branch holds the change. None: the records may lack that tip.
+    on_default_branch: bool | None
     credit_rank: int
     label: str
     description: str
@@ -490,7 +499,7 @@ class ChangeState(NamedTuple):
 CREDITED_RANK = 7
 ISSUE_STATES = {"open", "closed", "reopened"}
 # Each state that the records can hold for a pull request (!) or a commit (@). The change with the highest rank gives
-# a record its label; only CREDITED_RANK counts as a fix. Ranks 1, 5 and 6 come from ranked_changes.
+# a record its label; only CREDITED_RANK counts as a fix.
 CHANGE_STATES = {
     "closed-unmerged": ChangeState("!", None, 2, "Closed without merge", "closed without merge"),
     "open": ChangeState("!", None, 3, "Proposed", "open proposal"),
@@ -514,10 +523,16 @@ CHANGE_STATES = {
     "other": ChangeState("@", False, 4, "Outside default branch", "outside the default branch"),
     "default": ChangeState("@", True, CREDITED_RANK, "On default branch", "on the default branch"),
 }
+# The rank and label that ranked_changes gives instead: to a change whose revert is on a default branch, and to one that
+# is on a default branch itself but doesn't count.
+REVERTED = 1, "Reverted"
+IN_FORK = 5, "In fork"
+IN_ANOTHER_REPOSITORY = 5, "In another repository"
+PARTIAL_CONTRIBUTION = 6, "Partial contribution"
 STATES_ON_DEFAULT_BRANCH = {
     state for state, meaning in CHANGE_STATES.items() if meaning.on_default_branch
 }
-STATES_COMPARED_WITH_DEFAULT_BRANCH = {
+STATES_THAT_NEED_A_TIP = {
     state for state, meaning in CHANGE_STATES.items() if meaning.on_default_branch is not None
 }
 
@@ -659,7 +674,7 @@ def validate_facts(ref, facts, snapshot, before_sync):
     need(kind != "@" or facts.get("sha") == number_or_sha, "Commit identity mismatch.")
     need(
         before_sync
-        or facts["state"] not in STATES_COMPARED_WITH_DEFAULT_BRANCH
+        or facts["state"] not in STATES_THAT_NEED_A_TIP
         or "default_tip" in snapshot["repos"][repository],
         "Missing default branch comparison; run sync.",
     )
@@ -737,21 +752,20 @@ def ranked_changes(entry, snapshot):
         need(facts is not None, "Missing refreshed implementation; run sync.")
         if relation == "reference" or not facts["own"]:
             continue
-        rank, label = CHANGE_STATES[facts["state"]].credit_rank, CHANGE_STATES[facts["state"]].label
+        state = CHANGE_STATES[facts["state"]]
+        rank, label = state.credit_rank, state.label
         change_repository, _, _ = ref_parts(change)
-        need(link.get("reverted_by", change) in items, "Missing refreshed revert; run sync.")
-        if (
-            "reverted_by" in link
-            and items[link["reverted_by"]]["state"] in STATES_ON_DEFAULT_BRANCH
-        ):
-            rank, label = 1, "Reverted"
+        revert = link.get("reverted_by")
+        need(revert is None or revert in items, "Missing refreshed revert; run sync.")
+        if revert is not None and items[revert]["state"] in STATES_ON_DEFAULT_BRANCH:
+            rank, label = REVERTED
         elif rank == CREDITED_RANK:
             if snapshot["repos"][change_repository]["fork"]:
-                rank, label = 5, "In fork"
-            elif entry_repository != change_repository:
-                rank, label = 5, "In another repository"
+                rank, label = IN_FORK
+            elif change_repository != entry_repository:
+                rank, label = IN_ANOTHER_REPOSITORY
             elif relation == "partial":
-                rank, label = 6, "Partial contribution"
+                rank, label = PARTIAL_CONTRIBUTION
         yield rank, label, change, facts
 
 
