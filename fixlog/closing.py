@@ -473,30 +473,45 @@ def maintainer_linked_credit(
     }
 
 
-def discover_links(api, config, repositories, user_id, previous_credits, possible_links, read_once):
+def discover_links(
+    api,
+    config,
+    hidden_refs,
+    repositories,
+    user_id,
+    previous_credits,
+    possible_links,
+    read_once,
+):
     """Credit closed issues to the change that closed them. Returns the credits by issue, and the other pairs to suggest.
 
     possible_links maps an issue to the changes that may have fixed it, each with whether its text or an earlier credit
     names it as closing the issue.
     GitHub's own record of the closing wins over the owner's report in a comment.
     """
-    excluded_refs = set(config["exclude"])
     manually_decided_subjects = {
         entry_subject(entry) for entry in config["entries"] if has_fix_link(entry)
     }
     # Pairs the user linked, as a fix or as a reference. Another change can still be credited for the same issue.
-    manually_classified_links = {
-        (entry_subject(entry), link["ref"])
-        for entry in config["entries"]
-        for link in entry["implementations"]
-    }
+    # A pull request stands for the commit that it was merged as too, but the commit doesn't stand for the pull request.
+    manually_classified_links = set()
+    for entry in config["entries"]:
+        subject = entry_subject(entry)
+        if subject in hidden_refs:
+            continue
+        for link in entry["implementations"]:
+            manually_classified_links.add((subject, link["ref"]))
+            change_facts, _ = read_once(link["ref"])
+            if "sha" in change_facts:
+                merge_commit = f"{ref_parts(link['ref'])[0]}@{change_facts['sha']}"
+                manually_classified_links.add((subject, merge_commit))
     allowed_bug_labels = bug_labels(config)
     links_to_check = defaultdict(dict)
     for issue, changes in possible_links.items():
         for ref, is_named_as_closing in changes.items():
             if (
-                issue not in excluded_refs
-                and ref not in excluded_refs
+                issue not in hidden_refs
+                and ref not in hidden_refs
                 and issue not in manually_decided_subjects
                 and (issue, ref) not in manually_classified_links
             ):

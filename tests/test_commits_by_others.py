@@ -84,14 +84,16 @@ class WhoWroteAFix(FixesByOthers):
     def test_a_merge_commit_gets_the_same_answer_as_its_pull_request(self):
         """The merge brings in only what main didn't have yet. Here main has the commit by octo already."""
         message = f"{MERGE_MESSAGE}\n\nFixes #4"
-        self.merge_fix(message=message, merged_by="octo", commits_by=["helper"])
-        self.github.commits_in_pulls[COMPASS, 9] = self.github.commits_by(
-            ["helper", "octo"], "a commit"
-        )
-        for excluded, credited in (([], PULL), ([PULL], self.merge_commit())):
-            with self.subTest(excluded=excluded):
-                self.change_settings(exclude=excluded)
+        # Without the closing words in the pull request, its merge commit is the only change that names the issue.
+        for body, counts_through_the_pull in (("Fixes #4", True), ("", False)):
+            with self.subTest(body=body):
+                self.setUp()
+                self.merge_fix(message=message, body=body, merged_by="octo", commits_by=["helper"])
+                self.github.commits_in_pulls[COMPASS, 9] = self.github.commits_by(
+                    ["helper", "octo"], "a commit"
+                )
                 self.cli("sync")
+                credited = PULL if counts_through_the_pull else self.merge_commit()
                 self.assertEqual(self.credited_changes(), {ISSUE: credited})
 
     def test_a_pull_request_of_another_repository_decides_nothing(self):
@@ -183,8 +185,7 @@ class LongLists(FixesByOthers):
 
     def test_one_long_list_among_several_is_enough_for_the_fix_to_stay(self):
         """One commit can have merged several pull requests, if one of them held the other."""
-        self.change_settings(exclude=[PULL])
-        self.merge_fix(message="Fixes #4", commits_by=["helper"])
+        self.merge_fix(message="Fixes #4", body="", commits_by=["helper"])
         sha = self.merge_commit().split("@")[1]
         self.github.add_pull(COMPASS, 8, by="octo")
         self.github.pulls[COMPASS, 8]["merge_commit_sha"] = sha

@@ -296,6 +296,36 @@ def pulls_merged_as(api, repository, sha):
     ]
 
 
+def with_merge_commits(api, hidden_refs, changes):
+    """The hidden refs and, for each hidden pull request, the commit that it was merged as.
+
+    GitHub can name either of the two as what closed an issue, and hiding the pull request means both. The commit can
+    matter only if it is one of the changes, so this reads no pull request of a repository without a commit in them.
+    """
+    repositories = {ref_parts(ref)[0] for ref in changes if ref_parts(ref)[1] == "@"}
+    merge_commits = set()
+    for hidden_ref in sorted(hidden_refs):
+        repository, kind, number = ref_parts(hidden_ref)
+        if kind != "!" or repository not in repositories:
+            continue
+        try:
+            pull, _ = api.get(f"/repos/{repository}/pulls/{number}")
+        except NotPublicOnGitHub:
+            continue  # Such as the number of an issue. Nothing was merged under it.
+        need(
+            has_type(pull, {"html_url": str, "merged": bool, "merge_commit_sha": (str, None)})
+            and pull["html_url"].lower() == github_url(hidden_ref),
+            "Malformed answer about a hidden pull request.",
+        )
+        if pull["merged"]:
+            merge_sha = pull["merge_commit_sha"]
+            need(
+                merge_sha and SHA_PATTERN.fullmatch(merge_sha), "Merged PR lacks a valid revision."
+            )
+            merge_commits.add(f"{repository}@{merge_sha}")
+    return hidden_refs | merge_commits
+
+
 def change_author_id(api, answer, ref, user_id):
     """The account that a pull request or commit belongs to, or None if no single account is known.
 
@@ -819,9 +849,12 @@ def collect(api, config, previous=None):
         for credit in credits_of_issue
     ]
     earlier_credits.extend(previous.get("auto", {}).items())
+    changes_to_check = {ref for changes in possible_links.values() for ref in changes}
+    changes_to_check.update(credit["ref"] for _, credit in earlier_credits)
+    hidden_refs = with_merge_commits(api, excluded_refs, changes_to_check)
     previous_credits, hidden_credits = {}, defaultdict(list)
     for issue, credit in earlier_credits:
-        if issue in excluded_refs or credit["ref"] in excluded_refs:
+        if issue in hidden_refs or credit["ref"] in hidden_refs:
             hidden_credits[issue].append({name: credit[name] for name in credit.keys() - {"title"}})
             continue
         previous_credits[issue] = credit
@@ -905,6 +938,7 @@ def collect(api, config, previous=None):
     credits, suggestions = discover_links(
         api,
         config,
+        hidden_refs,
         facts_by_repository,
         user_id,
         previous_credits,
