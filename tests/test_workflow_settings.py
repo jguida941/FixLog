@@ -324,6 +324,43 @@ class WorkflowSettings(unittest.TestCase):
                 self.assertIn("pull", message)
         self.assertEqual(self.github.requested_paths, [])
 
+    def test_records_that_hold_no_usable_settings_are_named_and_not_the_workflow(self):
+        """The next run on GitHub stops at these records too, so waiting for one wouldn't help."""
+        self.on_github("sync")
+        records = self.records()
+        for damaged in ({}, {**records, "workflow": None, "repos": None}):
+            (self.root / "data/records.json").write_text(json.dumps(damaged))
+            before = self.outputs()
+            for command in ("sync", "build", "check", "today", "review"):
+                with self.subTest(damaged=damaged, command=command):
+                    message = self.cli(command, rc=2)
+                    self.assertIn("There is no fixlog.json here.", message)
+                    self.assertIn("data/records.json: ", message)
+                    self.assertNotIn("let GitHub run it once", message)
+            self.assertIn("data/records.json: ", self.on_github("sync", rc=2))
+            self.assertEqual(self.outputs(), before)
+
+    def test_a_missing_setting_is_named_even_if_the_records_are_damaged_too(self):
+        """An edit of fixlog.json never reads the facts, so for one the records alone would be the wrong advice."""
+        self.write_fixlog_json(user="octo", repositories=["octo/lamp"])
+        self.cli("sync")
+        self.write_fixlog_json(user="octo")
+        edits = (("add", "octo/lamp#4"), ("exclude", "octo/lamp#4"))
+        for command in edits:
+            with self.subTest(command=command, records="usable"):
+                message = self.cli(*command, rc=2)
+                self.assertIn('fixlog.json has no "repositories".', message)
+                self.assertNotIn("data/records.json", message)
+        (self.root / "data/records.json").write_text("{}")
+        for command in edits:
+            with self.subTest(command=command, records="damaged"):
+                message = self.cli(*command, rc=2)
+                self.assertIn('fixlog.json has no "repositories".', message)
+                self.assertIn("data/records.json: ", message)
+        self.write_fixlog_json(user="octo", repositories=["octo/lamp"])
+        self.cli("exclude", "octo/lamp#4")
+        self.assertIn("data/records.json: ", self.cli("sync", rc=2))
+
     def test_settings_in_fixlog_json_alone_leave_no_trace_of_the_workflow(self):
         self.write_fixlog_json(user="octo", repositories=["octo/lamp"])
         self.cli("sync")

@@ -26,6 +26,7 @@ from .model import (
     ref_parts,
     review_suggestions,
     test_links_and_stale_paths,
+    validate_saved_records,
     validate_snapshot,
     validated_config,
 )
@@ -347,7 +348,7 @@ def sync(log, args):
 def refreshed_snapshot(log, changes_only):
     """What GitHub says now, or the saved records if none of their facts has to change this month."""
     if log.records is not None:
-        validate_snapshot(log.records, before_sync=True)
+        validate_saved_records(log.records, before_sync=True)
         need(
             log.records["user"] == log.config["user"],
             "Profile user changed; initialize a separate history.",

@@ -697,9 +697,19 @@ def validate_credit(issue, credit, repositories, optional_fields=()):
         )
 
 
+def validate_saved_records(records, *, before_sync=False):
+    """Check what data/records.json held. A refusal names that file, so that nobody looks in the settings."""
+    try:
+        validate_snapshot(records, before_sync=before_sync)
+    except Problem as exc:
+        raise Problem(f"data/records.json: {exc}") from None
+    except (KeyError, TypeError, ValueError, AttributeError):
+        raise Problem("data/records.json: missing, unreadable or malformed input.") from None
+
+
 def need_snapshot_for(config, snapshot):
     """Check the records, and that they belong to the user and the repositories in the settings."""
-    validate_snapshot(snapshot)
+    validate_saved_records(snapshot)
     need(snapshot["user"] == config["user"], "Snapshot belongs to another configuration.")
     need(
         all(is_tracked(repository, config["repositories"]) for repository in snapshot["repos"])
