@@ -186,7 +186,7 @@ class WorkflowSettings(unittest.TestCase):
         with patch("fixlog.cli.utc_today", return_value="2026-03-02"):
             self.on_github("sync")
         first = self.records()
-        # More to suggest and a moved branch are no reason to save. They stay out with a new setting too.
+        # A new issue and a moved branch alone are no reason to save. A new setting is saved with the new issue.
         self.github.add_issue("octo/lamp", 7, by="octo")
         self.github.add_commit("octo/lamp", "guild", "Unrelated")
         for day, values in (("2026-03-05", {"layout": "list"}), ("2026-03-06", {"months": "3"})):
@@ -195,9 +195,26 @@ class WorkflowSettings(unittest.TestCase):
                     self.assertEqual(self.on_github("sync", "--changes-only", **values), "")
                 saved = self.records()
                 self.assertEqual(list(saved["workflow"]["values"]), list(values))
-                self.assertEqual({**saved, "workflow": first["workflow"]}, first)
+                self.assertCountEqual(saved["candidates"], [*first["candidates"], "octo/lamp#7"])
+                for changed in ("workflow", "candidates"):
+                    saved[changed] = first[changed]
+                self.assertEqual(saved, first)
                 self.assertIn(b"Last saved check: 2026-03-02 (UTC)", self.outputs()[1])
                 self.cli("check")
+
+    def test_review_lists_what_another_setting_finds(self):
+        for before, after, found in (
+            ({"repositories": "octo/*"}, {"repositories": "octo/*, octo/lamp"}, "octo/lamp@"),
+            ({"since": "2026-01-01"}, {"since": "2025-01-01"}, "octo/lamp#9"),
+        ):
+            with self.subTest(after=after):
+                self.setUp()
+                self.github.add_commit("octo/lamp", "octo", "Ordinary work")
+                self.github.add_issue("octo/lamp", 9, by="octo", at="2025-11-01T00:00:00Z")
+                self.on_github("sync", **before)
+                self.assertNotIn(found, self.cli("review", "--all"))
+                self.on_github("sync", "--changes-only", **after)
+                self.assertIn(found, self.cli("review", "--all"))
 
     def test_another_setting_with_new_facts_or_in_a_new_month_saves_the_check(self):
         for day, issue_closed_since in (("2026-04-01", None), ("2026-03-05", 6)):

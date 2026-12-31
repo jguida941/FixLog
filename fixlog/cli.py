@@ -370,8 +370,9 @@ def refreshed_snapshot(log, changes_only):
     ):
         if log.records.get("workflow") == log.workflow_record:
             return log.records
-        # Only the settings are new, such as the layout. The saved check and its day stay.
-        snapshot = {name: value for name, value in log.records.items() if name != "workflow"}
+        # Only the settings are new, such as the layout. The saved check and its day stay, with what review lists now.
+        saved_check = {name: value for name, value in log.records.items() if name != "workflow"}
+        snapshot = {**saved_check, "candidates": snapshot["candidates"]}
     return {**snapshot, **workflow}
 
 
