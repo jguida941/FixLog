@@ -19,21 +19,23 @@ from .model import (
     utc_moment,
 )
 
-CLOSING_WORDS = re.compile(
-    rf"\b(?P<partial>(?:partially|partly)\s+)?"
-    rf"(?:fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed))\b:?\s+"
+CLOSING_WORD_PATTERN = r"(?:fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed))"
+ISSUE_NUMBER_PATTERN = r"[1-9][0-9]*"
+ISSUE_LINK_PATTERN = (
     rf"(?a:https://github\.com/(?P<linked_repository>{REPOSITORY_PATTERN})/issues/|(?P<repository>{REPOSITORY_PATTERN})?#)"
-    rf"(?P<number>[1-9][0-9]*)(?![\w/-])",
+    rf"(?P<number>{ISSUE_NUMBER_PATTERN})"
+)
+CLOSING_WORDS = re.compile(
+    rf"\b(?P<partial>(?:partially|partly)\s+)?{CLOSING_WORD_PATTERN}\b:?\s+"
+    rf"{ISSUE_LINK_PATTERN}(?![\w/-])",
     re.IGNORECASE,
 )
-
-ISSUE_NUMBER_PATTERN = r"[1-9][0-9]*"
 REFS_LINE = re.compile(
     rf"(?im)^refs?\s+(#{ISSUE_NUMBER_PATTERN}(?:(?:,\s*(?:and\s+)?|\s+and\s+)#{ISSUE_NUMBER_PATTERN})*)(?=[.;\s]|$)"
 )
 PARTIAL_LINK = re.compile(
-    rf"\b(?:partial (?:coverage of|fix for)|(?:partially|partly) (?:fix(?:es|ed)?|closes?|resolves?))"
-    rf"\s+#{ISSUE_NUMBER_PATTERN}\b",
+    rf"\b(?:partial\s+(?:coverage\s+of|fix\s+for)|(?:partially|partly)\s+{CLOSING_WORD_PATTERN})\b:?\s+"
+    rf"{ISSUE_LINK_PATTERN}\b",
     re.IGNORECASE,
 )
 PARTIAL_REPORT = re.compile(
@@ -129,14 +131,20 @@ def issues_in_refs_lines(repository, text):
     }
 
 
+def linked_issue(match, repository):
+    """The issue that a matched link names; a bare "#3" is one of the repository that the text is from."""
+    named_repository = match["linked_repository"] or match["repository"] or repository
+    return f"{named_repository.lower()}#{match['number']}"
+
+
 def issues_after_closing_words(repository, text):
     """The issues in phrases such as "Fixes #3". Fewer forms count than on GitHub, and "partly fixes" doesn't."""
-    issues = set()
-    for match in CLOSING_WORDS.finditer(searchable_text(text)):
-        named_repository = match["linked_repository"] or match["repository"] or repository
-        if not match["partial"] and named_repository.lower() == repository:
-            issues.add(f"{repository}#{match['number']}")
-    return issues
+    issues = {
+        linked_issue(match, repository)
+        for match in CLOSING_WORDS.finditer(searchable_text(text))
+        if not match["partial"]
+    }
+    return {issue for issue in issues if issue.startswith(repository + "#")}
 
 
 def mentioned_issues(ref, text):
@@ -352,10 +360,10 @@ def comments_reporting_pull(issue, pull, pull_facts, pull_details, events, comme
     """The time and ID of each comment that reports this pull request's merge as the fix of the issue."""
     if not pull_facts["own"] or pull_facts["state"] != "merged-default":
         return []
-    repository, _, number = ref_parts(issue)
+    repository, _, _ = ref_parts(issue)
     merge_sha = pull_facts["sha"]
     if any(
-        match.group().lower().endswith(f"#{number}")
+        linked_issue(match, repository) == issue
         for text in pull_details["title_and_text"]
         for match in PARTIAL_LINK.finditer(searchable_text(text))
     ):

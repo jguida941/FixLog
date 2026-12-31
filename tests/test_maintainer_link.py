@@ -359,6 +359,38 @@ class MaintainerLinks(unittest.TestCase):
         self.api.pulls[9]["title"] = "Partly fixes #4"
         self.assert_only_suggestion(self.observe())
 
+    def test_a_pull_request_that_calls_its_fix_partial_doesnt_count_however_it_names_the_issue(
+        self,
+    ):
+        link = f"https://github.com/{REPO}/issues/4"
+        for text, is_partial in (
+            ("Partly fixes #4.", True),
+            (f"Partly fixes {REPO}#4.", True),
+            (f"Partly fixes {REPO.upper()}#4.", True),
+            (f"Partly fixes {link}.", True),
+            (f"Partly fixes {link}#issuecomment-95", True),
+            (f"Partially  resolves:  {link}", True),
+            (f"This partly closed {REPO}#4", True),
+            (f"Partial  coverage  of  {REPO}#4", True),
+            (f"Partial fix for {link}", True),
+            (f"Partly fixes #44, {REPO}#44 and {link}4", False),
+            (f"Partly fixes #44. Partly fixes {REPO}#44. Partly fixes {link}4", False),
+            ("Partly fixes friend/project#4", False),
+            ("Partly fixes https://github.com/friend/project/issues/4", False),
+            (f"Partly fixes friend/{REPO}#4", False),
+            (f"It fixes a part of the docs. {REPO}#4", False),
+        ):
+            for field in ("title", "body"):
+                original = dict(self.api.pulls[9], body="Refs #4.")
+                with self.subTest(text=text, field=field):
+                    self.api.pulls[9] = {**original, field: f"{text}\n\nRefs #4."}
+                    snapshot = self.observe()
+                    if is_partial:
+                        self.assert_only_suggestion(snapshot)
+                    else:
+                        self.assert_report(snapshot)
+                self.api.pulls[9] = original
+
     def test_current_receipt_edit_allowed_but_not_created_retroactively(self):
         self.api.events[2].update(created_at="2026-01-01T12:04:00Z", updated_at=CLOCK + "09Z")
         self.assert_report(self.observe())
