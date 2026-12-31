@@ -376,6 +376,7 @@ class Run(unittest.TestCase):
             {"visibility": "internal"},
             {"full_name": "octo/replacement"},
             {"default_branch": "trunk"},
+            {"fork": True},
         ):
             with self.subTest(changes=changes):
                 self.api.calls.clear()
@@ -986,6 +987,20 @@ class Run(unittest.TestCase):
                     (content + "\n", readme),
                 )
                 path.write_text(content)
+
+    def test_a_push_to_the_default_branch_during_a_sync_stops_it_and_keeps_the_log(self):
+        self.cli("sync")
+        before, original_get = self.outputs(), self.api.get
+
+        def push_after_the_first_look(path):
+            answer = original_get(path)
+            if path == f"/repos/{REPO}/commits/main":
+                self.api.tip = "e" * 40
+            return answer
+
+        with patch.object(self.api, "get", side_effect=push_after_the_first_look):
+            self.assertIn("Default branch moved", self.cli("sync", rc=2))
+        self.assertEqual(self.outputs(), before)
 
     def test_a_readme_written_by_hand_during_a_sync_is_kept(self):
         original_get = self.api.get

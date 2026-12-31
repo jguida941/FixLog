@@ -323,6 +323,16 @@ class HiddenEntries(unittest.TestCase):
         self.show_again(ISSUE)
         self.assertIn("Repository identity changed", self.cli("sync", rc=2))
 
+    def test_the_readme_leaves_it_out_already_before_a_sync(self):
+        self.cli("sync")
+        for hidden in (ISSUE, self.fix, LAMP_ISSUE, LAMP_PULL):
+            with self.subTest(hidden=hidden):
+                self.cli("exclude", hidden)
+                self.cli("build")
+                self.assertEqual(self.credited_changes().keys(), {ISSUE, LAMP_ISSUE})
+                self.assertIn(b"**1 recorded fix**", self.outputs()[1])
+                self.cli("exclude", hidden, "--undo")
+
     def test_the_log_shows_nothing_of_it(self):
         self.track("octo/*", issue_titles=True)
         self.github.issues["octo/compass", 4]["title"] = TITLE

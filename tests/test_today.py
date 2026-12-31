@@ -215,3 +215,8 @@ class Today(unittest.TestCase):
         error = self.today("--date", DAY, rc=2)
         self.assertIn("Missing refreshed implementation", error)
         self.assertEqual(before, self.files())
+
+    def test_a_missing_saved_revert_is_not_taken_for_no_revert(self):
+        del self.state["items"][REPO + "!8"]
+        self.save()
+        self.assertIn("Missing refreshed revert", self.today("--date", DAY, rc=2))

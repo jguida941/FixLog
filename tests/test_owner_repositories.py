@@ -262,6 +262,16 @@ class OwnerRepositories(unittest.TestCase):
         self.cli("sync")
         self.assertIn(rb"issue label: \[bug\](https://example.com).", self.outputs()[1])
 
+    def test_the_uncurated_discoveries_stay_listed_when_since_moves_past_them(self):
+        reported_issue, closing_commit = "octo/compass#7", f"octo/compass@{self.closing_sha}"
+        self.github.add_issue("octo/compass", 7, by="octo")
+        self.cli("sync")
+        found = {reported_issue, closing_commit}
+        self.assertLessEqual(found, set(self.records()["candidates"]))
+        self.track("octo/*", since="2026-02-01")
+        self.cli("sync")
+        self.assertLessEqual(found, set(self.records()["candidates"]))
+
     def test_a_counted_fix_stays_when_since_moves_past_it(self):
         self.track("octo/*", since="2026-01-05")
         self.cli("sync")
