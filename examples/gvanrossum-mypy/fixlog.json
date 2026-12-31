@@ -2,6 +2,7 @@
   "bug_labels": [
     "bug"
   ],
+  "charts": true,
   "entries": [],
   "exclude": [],
   "issue_titles": true,

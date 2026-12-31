@@ -49,6 +49,8 @@ SETTING_PARSERS = {
     "issue_titles": true_false_or_text,
     "skip_if_all_commits_by_others": true_false_or_text,
     "layout": lambda text: text.strip().lower(),
+    "charts": true_false_or_text,
+    "theme": lambda text: text.strip().lower(),
 }
 
 

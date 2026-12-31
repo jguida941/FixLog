@@ -8,6 +8,7 @@ import shlex
 import sys
 import tempfile
 
+from .charts import CHART_FILES
 from .curation import RELATIONS, config_after_add, config_after_exclude
 from .github import GitHub, collect
 from .model import (
@@ -30,7 +31,7 @@ from .model import (
     validate_snapshot,
     validated_config,
 )
-from .render import MARK, MARK_BEFORE_RENAME, render
+from .render import MARK, MARK_BEFORE_RENAME, charts, render
 from .workflow_settings import settings_in_force
 
 # The files of a log, inside its folder.
@@ -187,27 +188,41 @@ class Log:
         need_snapshot_for(self.config, self.records)
         return self.records
 
-    def readme_of(self, snapshot):
-        return render(self.config, snapshot, self.fixlog_json is not None).encode("utf-8")
+    def is_generated(self, path):
+        """Whether Fixlog wrote the file. Its README and its charts start with the mark."""
+        content = bytes_or_none(self.root / path) or b""
+        return content.startswith((f"{MARK}\n".encode(), f"{MARK_BEFORE_RENAME}\n".encode()))
 
-    def need_generated_readme(self):
-        readme = self.root / README
+    def need_generated(self, path):
         need(
-            not readme.exists()
-            or readme.read_text(encoding="utf-8").startswith(
-                (MARK + "\n", MARK_BEFORE_RENAME + "\n")
-            ),
-            "Refusing to overwrite an existing, non-generated README.",
+            not (self.root / path).exists() or self.is_generated(path),
+            f"Refusing to overwrite an existing, non-generated {path}.",
         )
 
+    def generated_files(self, snapshot):
+        """The content of the README and the charts for a snapshot, or None for an old chart that has to go."""
+        texts = {path: None for path in CHART_FILES if self.is_generated(path)}
+        for chart in charts(self.config, snapshot):
+            for path, svg in chart.files(self.config.get("theme", "github")).items():
+                texts[path] = f"{MARK}\n{svg}"
+        texts[README] = render(self.config, snapshot, self.fixlog_json is not None)
+        return {
+            path: None if text is None else text.encode("utf-8") for path, text in texts.items()
+        }
+
     def save(self, snapshot):
-        """Write the README of a snapshot, and the snapshot itself if it isn't the saved one."""
-        readme = self.readme_of(snapshot)
+        """Write the README and charts of a snapshot, and the snapshot itself if it isn't the saved one."""
+        generated_files = self.generated_files(snapshot)
         self.need_unchanged_files()
-        self.need_generated_readme()
+        for path in generated_files:
+            self.need_generated(path)
         if snapshot is not self.records:
             replace_file(self.root / RECORDS, json_bytes(snapshot))
-        replace_file(self.root / README, readme)
+        for path, content in generated_files.items():
+            if content is None:
+                (self.root / path).unlink()
+            else:
+                replace_file(self.root / path, content)
 
 
 def init(root, args):
@@ -316,11 +331,11 @@ def review(log, args):
 
 
 def check(log, args):
-    readme = log.readme_of(log.saved_snapshot())
-    need(
-        bytes_or_none(log.root / README) == readme,
-        "README differs from the current records; run fixlog build.",
-    )
+    for path, content in log.generated_files(log.saved_snapshot()).items():
+        need(
+            bytes_or_none(log.root / path) == content,
+            f"{path} differs from the current records; run fixlog build.",
+        )
     print("README and records agree. This was an offline check.")
 
 
@@ -332,7 +347,7 @@ def build(log, args):
 
 def sync(log, args):
     with writer_lock(log.root):
-        log.need_generated_readme()
+        log.need_generated(README)
         snapshot = refreshed_snapshot(log, args.changes_only)
         log.save(snapshot)
     if snapshot is not log.records:
@@ -416,9 +431,9 @@ def run(args):
     need(
         not any(
             (args.root / path).is_symlink()
-            for path in (FIXLOG_JSON, RECORDS.parent, RECORDS, README, LOCK)
+            for path in (FIXLOG_JSON, RECORDS.parent, RECORDS, *CHART_FILES, README, LOCK)
         ),
-        "fixlog.json, the data folder and README.md must not be symbolic links.",
+        "fixlog.json, README.md, the data folder and Fixlog's files in it must not be symbolic links.",
     )
     if args.command == "init":
         init(args.root, args)

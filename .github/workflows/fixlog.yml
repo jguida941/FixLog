@@ -27,6 +27,12 @@ on:
       layout:
         description: "How the README shows the fixes: table, or list for three short lines each. Default: table."
         type: string
+      charts:
+        description: "Show your fixes over time and by project in pictures: true or false. Default: false."
+        type: string
+      theme:
+        description: "The colors of the charts: github or tokyo-night. Default: github."
+        type: string
 
 permissions:
   contents: write
