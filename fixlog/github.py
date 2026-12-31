@@ -721,6 +721,31 @@ def named_repository_facts(api, repository):
         ) from None
 
 
+def search_sources(api, config, user_id):
+    """Search GitHub for the user's issues, pull requests and commits.
+
+    Returns the refs that were found, and the links to check: for each issue the changes that mention it, each with
+    whether it is named as what closes the issue.
+    """
+    found_refs, possible_links = set(), defaultdict(dict)
+    since = config.get("since")
+    for source in sorted(config["repositories"]):
+        for kind in "#!" if wildcard_owner(source) else "#!@":
+            for ref, texts in search(api, source, config["user"], user_id, kind, since).items():
+                found_refs.add(ref)
+                for text in texts:
+                    for issue, says_it_closes in mentioned_issues(ref, text).items():
+                        changes = possible_links[issue]
+                        changes[ref] = says_it_closes or changes.get(ref, False)
+        if wildcard_owner(source):
+            for issue, commit in commits_that_closed_bugs(
+                api, source, user_id, bug_labels(config), since
+            ):
+                found_refs.add(commit)
+                possible_links[issue][commit] = True
+    return found_refs, possible_links
+
+
 def saved_repository(api, repository, saved_id):
     """GitHub's record of a repository in the saved records, under the name it has now, or None if it isn't public.
 
@@ -799,6 +824,48 @@ def follow_new_names(api, config, saved_records, named_repositories):
     return with_new_names(saved_records, new_names), facts_by_name
 
 
+def credits_in_records(saved_records):
+    """Pairs of an issue and a credit that an earlier sync gave it.
+
+    An issue can have several: those that were hidden before, and as the last one the credit that counted until now.
+    """
+    saved_credits = [
+        (issue, credit)
+        for issue, credits_of_issue in saved_records.get("hidden_credits", {}).items()
+        for credit in credits_of_issue
+    ]
+    return saved_credits + list(saved_records.get("auto", {}).items())
+
+
+def split_saved_credits(saved_credits, hidden_refs):
+    """The saved credits to check again, and those that only wait because the settings hide them."""
+    credits_to_check, hidden_credits = [], defaultdict(list)
+    for issue, credit in saved_credits:
+        if issue in hidden_refs or credit["ref"] in hidden_refs:
+            hidden_credits[issue].append({name: credit[name] for name in credit.keys() - {"title"}})
+        else:
+            credits_to_check.append((issue, credit))
+    return credits_to_check, hidden_credits
+
+
+def need_unchanged_repositories(api, facts_by_repository, default_tips):
+    """Ask again for each repository, and for each tip that this sync used: if one changed meanwhile, facts may not fit."""
+    for repository, first_facts in facts_by_repository.items():
+        current_facts = public_repository(api, repository)
+        if repository in default_tips:
+            need(
+                default_branch_tip(api, repository, current_facts) == default_tips[repository],
+                "Default branch moved during synchronization; retry.",
+            )
+        need(
+            all(
+                current_facts[name] == first_facts[name]
+                for name in ("id", "fork", "default_branch")
+            ),
+            "Public repository identity or default branch changed during synchronization.",
+        )
+
+
 def collect(api, config, previous=None):
     """The next snapshot, built whole in memory. If GitHub's answers are incomplete, this fails and drops nothing."""
     user = config["user"]
@@ -822,46 +889,21 @@ def collect(api, config, previous=None):
         repository: named_repository_facts(api, repository)
         for repository in sorted(named_repositories)
     }
-    found_refs = set()
-    possible_links = defaultdict(
-        dict
-    )  # For each issue, the changes to look at and whether they are named as closing it.
-    for source in sorted(sources):
-        for kind in "#!" if wildcard_owner(source) else "#!@":
-            for ref, texts in search(api, source, user, user_id, kind, config.get("since")).items():
-                found_refs.add(ref)
-                for text in texts:
-                    for issue, says_it_closes in mentioned_issues(ref, text).items():
-                        possible_links[issue][ref] = says_it_closes or possible_links[issue].get(
-                            ref, False
-                        )
-        if wildcard_owner(source):
-            for issue, commit in commits_that_closed_bugs(
-                api, source, user_id, bug_labels(config), config.get("since")
-            ):
-                found_refs.add(commit)
-                possible_links[issue][commit] = True
+    found_refs, possible_links = search_sources(api, config, user_id)
     previous, saved_repositories = follow_new_names(api, config, previous, named_repositories)
-    # Earlier credit is a reason to look again, not permission to keep it. A hidden one waits until it is shown again.
-    earlier_credits = [
-        (issue, credit)
-        for issue, credits_of_issue in previous.get("hidden_credits", {}).items()
-        for credit in credits_of_issue
-    ]
-    earlier_credits.extend(previous.get("auto", {}).items())
+    # An earlier credit is a reason to look again, not permission to keep it.
+    saved_credits = credits_in_records(previous)
     changes_to_check = {ref for changes in possible_links.values() for ref in changes}
-    changes_to_check.update(credit["ref"] for _, credit in earlier_credits)
+    changes_to_check.update(credit["ref"] for _, credit in saved_credits)
     hidden_refs = with_merge_commits(api, excluded_refs, changes_to_check)
-    previous_credits, hidden_credits = {}, defaultdict(list)
-    for issue, credit in earlier_credits:
-        if issue in hidden_refs or credit["ref"] in hidden_refs:
-            hidden_credits[issue].append({name: credit[name] for name in credit.keys() - {"title"}})
-            continue
-        previous_credits[issue] = credit
+    credits_to_check, hidden_credits = split_saved_credits(saved_credits, hidden_refs)
+    for issue, credit in credits_to_check:
+        changes = possible_links.setdefault(issue, {})
         if "comment_id" in credit:
-            possible_links[issue].setdefault(credit["ref"], False)
+            changes.setdefault(credit["ref"], False)
         else:
-            possible_links[issue][credit["ref"]] = True
+            changes[credit["ref"]] = True
+    previous_credits = dict(credits_to_check)  # If an issue has several, the last one wins.
     # Of an owner's repositories, read only those with a link to check. Forks and private ones can't earn credit.
     linked_repositories = {ref_parts(issue)[0] for issue in possible_links}
     for repository in sorted(linked_repositories - named_repositories):
@@ -881,12 +923,14 @@ def collect(api, config, previous=None):
         "candidates": [],
     }
     previous_repositories = previous.get("repos", {})
-    in_hidden_entries = {ref_parts(ref)[0] for ref in refs_in_hidden_entries}
-    hidden_repositories = in_hidden_entries | {ref_parts(ref)[0] for ref in excluded_refs}
+    repositories_in_hidden_entries = {ref_parts(ref)[0] for ref in refs_in_hidden_entries}
+    hidden_repositories = repositories_in_hidden_entries | {
+        ref_parts(ref)[0] for ref in excluded_refs
+    }
     for repository in sorted(hidden_repositories & previous_repositories.keys()):
         if repository in facts_by_repository:
             continue
-        if repository not in in_hidden_entries and not saved_repositories[repository]:
+        if repository not in repositories_in_hidden_entries and not saved_repositories[repository]:
             # Whatever Fixlog found by itself in a repository leaves the log when it turns private, also if it is hidden.
             for issue in [ref for ref in hidden_credits if ref_parts(ref)[0] == repository]:
                 del hidden_credits[issue]
@@ -901,10 +945,9 @@ def collect(api, config, previous=None):
             CHANGED_REPOSITORY,
         )
         snapshot["repos"][repository] = {name: repository_facts[name] for name in ("id", "fork")}
-    # Earlier discoveries are historical candidates, not claims of present integration.
-    if (
-        previous.get("user_id") == user_id
-    ):  # Without a recorded account, nothing shows whose discoveries these are.
+    # What an earlier sync found stays a candidate, unless it is hidden now or its repository isn't read any more.
+    # Records without an account don't show whose finds these are.
+    if previous.get("user_id") == user_id:
         found_refs.update(previous.get("candidates", []))
     snapshot["candidates"] = sorted(
         ref for ref in found_refs - excluded_refs if ref_parts(ref)[0] in facts_by_repository
@@ -974,20 +1017,8 @@ def collect(api, config, previous=None):
         snapshot["hidden_credits"] = hidden_credits
     if suggestions:
         snapshot["suggestions"] = suggestions
-    for repository, first_facts in facts_by_repository.items():
-        current_facts = public_repository(api, repository)
-        if repository in default_tips:
-            need(
-                default_branch_tip(api, repository, current_facts) == default_tips[repository],
-                "Default branch moved during synchronization; retry.",
-            )
-            snapshot["repos"][repository]["default_tip"] = default_tips[repository]
-        need(
-            all(
-                current_facts[name] == first_facts[name]
-                for name in ("id", "fork", "default_branch")
-            ),
-            "Public repository identity or default branch changed during synchronization.",
-        )
+    for repository, tip in default_tips.items():
+        snapshot["repos"][repository]["default_tip"] = tip
+    need_unchanged_repositories(api, facts_by_repository, default_tips)
     need(user_id_of(api, user) == user_id, "Profile changed during synchronization; retry.")
     return snapshot
