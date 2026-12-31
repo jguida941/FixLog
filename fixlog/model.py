@@ -6,7 +6,14 @@ from typing import NamedTuple
 import unicodedata
 import urllib.parse
 
-from .themes import THEMES
+from .themes import (
+    COLOR_SETTINGS,
+    COLOR_WORDS,
+    THEMES,
+    hidden_part,
+    light_and_dark,
+    setting_that_shows_all,
+)
 
 
 class Problem(Exception):
@@ -375,6 +382,46 @@ RETIRED_ATTESTATIONS = (
 MOST_MONTHS = 1200
 
 
+def chart_colors(config):
+    """The colors of the charts in light and in dark: those of the theme, with the user's own in their place."""
+    theme_names = [f'"{name}"' for name in THEMES]
+    own_color = ' For a color of your own, set "color".'
+    need(
+        config.get("theme", "github") in list(THEMES),
+        f'The "theme" must be {" or ".join(theme_names)}.'
+        + (own_color if light_and_dark(config.get("theme")) else ""),
+    )
+    theme = THEMES[config.get("theme", "github")]
+    colors = dict(theme)
+    for name, part in COLOR_SETTINGS.items():
+        if name not in config:
+            continue
+        own_colors = light_and_dark(config[name])
+        need(
+            own_colors,
+            f'The "{name}" must be one color, or two with a comma between them: light, then dark. '
+            'A color is a code such as "#8250df", in quotes, or one of these words: '
+            f"{', '.join(COLOR_WORDS)}.",
+        )
+        for mode, color in zip(theme, own_colors):
+            colors[mode] = colors[mode]._replace(**{part: color})
+    for mode in theme:
+        part = hidden_part(colors[mode])
+        if part:
+            message = (
+                f"In {mode} mode, the {part.replace('_', ' ')} of the charts can hardly be seen: "
+                f"{getattr(colors[mode], part)} on {colors[mode].background}."
+            )
+            setting = setting_that_shows_all(colors, theme)
+            if setting:
+                message += (
+                    f' Set "{setting[0]}" to "{setting[1]}", for example. '
+                    "The first color is for light mode, the second for dark."
+                )
+            raise Problem(message)
+    return colors
+
+
 def validated_config(config):
     """Check the settings and entries, and return them."""
     need_fields(
@@ -389,6 +436,7 @@ def validated_config(config):
             "layout",
             "charts",
             "theme",
+            *COLOR_SETTINGS,
         ),
     )
     labels = config.get("bug_labels", ["bug"])
@@ -424,11 +472,7 @@ def validated_config(config):
         config.get("layout", "table") in ("table", "list"),
         'The "layout" must be "table" or "list".',
     )
-    theme_names = [f'"{name}"' for name in THEMES]
-    need(
-        config.get("theme", "github") in list(THEMES),
-        f'The "theme" must be {" or ".join(theme_names)}.',
-    )
+    chart_colors(config)
     excluded_refs = config["exclude"]
     need(
         isinstance(excluded_refs, list)
