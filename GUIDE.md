@@ -143,10 +143,10 @@ Your log updates without this. You need the command to link a test and to look t
 ```sh
 python3 -m venv "$HOME/.venvs/fixlog"
 . "$HOME/.venvs/fixlog/bin/activate"
-python -m pip install 'git+https://github.com/jguida941/fixlog.git@8157da3a1e12b3db605afef79b7155e739f280ea'
+python -m pip install --force-reinstall 'git+https://github.com/jguida941/fixlog.git@8157da3a1e12b3db605afef79b7155e739f280ea'
 ```
 
-This is the version that the workflow in the [README](README.md#start-your-own-log) names. Update both together.
+This is the version that the workflow in the [README](README.md#start-your-own-log) names. Update both together: change the version in the workflow, and run the last line again with the new version. Without `--force-reinstall`, `pip` can keep the old one.
 
 **2. Get your log.** Wait for its first run on GitHub, clone the repository and run the commands in that folder. The records hold the settings of the last run, so your computer uses the same ones.
 
