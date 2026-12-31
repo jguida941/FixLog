@@ -1,12 +1,15 @@
-"""Fixlog waits and asks again when GitHub is briefly unavailable or its search limit is used up, and only then."""
+"""Fixlog waits and asks again when the connection drops, GitHub is briefly unavailable or its search limit is used up.
+
+It stops at once on every other failure.
+"""
 
 from contextlib import redirect_stderr, redirect_stdout
 from email.message import Message
+from http.client import BadStatusLine, IncompleteRead, RemoteDisconnected
 import io
-import json
 import unittest
-from unittest.mock import patch
-from urllib.error import HTTPError
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError, URLError
 
 from fixlog.github import GitHub
 from fixlog.model import Problem
@@ -27,10 +30,40 @@ def recorded_failure(name, status=None):
     return failure(status or RECORDED[name]["status"], RECORDED[name]["headers"])
 
 
-def answer():
-    response = io.BytesIO(json.dumps({"number": 4}).encode())
+def answer(data=b'{"number": 4}'):
+    response = io.BytesIO(data)
     response.headers = Message()
     return response
+
+
+def answer_that_breaks_off(problem):
+    response = answer()
+    response.read = Mock(side_effect=problem)
+    return response
+
+
+def dropped_connections():
+    """Every way a connection to GitHub can drop, before the answer starts or in the middle of it."""
+    return {
+        "no connection": URLError("do-not-print"),
+        "closed without an answer": RemoteDisconnected("do-not-print"),
+        "reset": ConnectionResetError("do-not-print"),
+        "no answer in time": TimeoutError("do-not-print"),
+        "answer that isn't HTTP": BadStatusLine("do-not-print"),
+        "reset during the answer": answer_that_breaks_off(ConnectionResetError("do-not-print")),
+        "answer that stops": answer_that_breaks_off(TimeoutError("do-not-print")),
+        "part of an answer": answer_that_breaks_off(IncompleteRead(b"do-not-print", 3)),
+        "nothing but the headers": answer(b""),
+        "text cut short": answer(b'{"title": "do-not-print'),
+        "text cut inside a letter": answer('{"title": "do-not-print é'.encode()[:-1]),
+    }
+
+
+DROPPED_LINES = [
+    "Unable to read a complete GitHub response for octo/compass/issues/4. "
+    f"Trying again in {seconds} seconds."
+    for seconds in (2, 6)
+]
 
 
 class Waiting(unittest.TestCase):
@@ -81,6 +114,39 @@ class Waiting(unittest.TestCase):
             )
             self.assertIn(f"GitHub returned HTTP 503 for {artifact}", result)
         self.assertEqual(waits, [2, 6])
+
+    def test_a_dropped_connection_is_waited_out(self):
+        for name, dropped in dropped_connections().items():
+            with self.subTest(name):
+                self.assertEqual(
+                    self.read(dropped, answer()), ({"number": 4}, [2], DROPPED_LINES[:1])
+                )
+
+    def test_a_connection_that_keeps_dropping_stops_the_command(self):
+        reset = ConnectionResetError("do-not-print")
+        self.assertEqual(self.read(reset, reset, answer()), ({"number": 4}, [2, 6], DROPPED_LINES))
+        self.assertEqual(
+            self.read(reset, reset, reset),
+            (
+                "Unable to read a complete GitHub response for octo/compass/issues/4.",
+                [2, 6],
+                DROPPED_LINES,
+            ),
+        )
+
+    def test_a_dropped_connection_and_an_outage_share_their_waits(self):
+        dropped = ConnectionResetError("do-not-print")
+        result, waits, _ = self.read(failure(503), dropped, answer())
+        self.assertEqual((result, waits), ({"number": 4}, [2, 6]))
+        result, waits, _ = self.read(dropped, failure(503), failure(503))
+        self.assertIn("GitHub returned HTTP 503", result)
+        self.assertEqual(waits, [2, 6])
+
+    def test_a_whole_answer_is_not_asked_for_again(self):
+        self.assertEqual(self.read(answer(b"[]")), ([], [], []))
+        result, waits, lines = self.read(answer(b" " * (16 * 1024 * 1024 + 1)))
+        self.assertIn("GitHub response too large", result)
+        self.assertEqual((waits, lines), ([], []))
 
     def test_a_used_up_search_limit_is_waited_out_for_a_minute(self):
         for status in (403, 429):
@@ -137,7 +203,7 @@ class Waiting(unittest.TestCase):
             failure(403, {"X-RateLimit-Remaining": "7", "X-RateLimit-Resource": "search"}),
             recorded_failure("anonymous limit used up"),
             recorded_failure("anonymous limit used up", 429),
-            OSError("do-not-print"),
+            ValueError("do-not-print"),
         ):
             with self.subTest(problem=repr(problem)):
                 result, waits, lines = self.read(problem)

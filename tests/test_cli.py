@@ -794,10 +794,17 @@ class Run(unittest.TestCase):
         from unittest.mock import MagicMock
 
         response = MagicMock()
-        response.__enter__.return_value.read.side_effect = IncompleteRead(b"do-not-publish", 3)
-        with patch.object(real._client, "open", return_value=response):
+        response.__enter__.return_value.read.side_effect = [
+            IncompleteRead(b"do-not-publish", 3)
+        ] * 3
+        with (
+            patch.object(real._client, "open", return_value=response),
+            patch("fixlog.github.time.sleep"),
+            redirect_stderr(io.StringIO()) as stderr,
+        ):
             with self.assertRaises(Problem) as raised:
                 real.get("/users/octo")
+        self.assertNotIn("do-not-publish", stderr.getvalue())
         self.assertNotIn("do-not-publish", str(raised.exception))
 
     def test_curated_test_link_uses_exact_revision_and_never_earns_verification(self):
@@ -928,9 +935,14 @@ class Run(unittest.TestCase):
     def test_transport_failure_identifies_scoped_object_without_disclosing_url_query(self):
         transport = GitHub()
         path = "/search/issues?q=repo%3Aocto%2Fproject&example=omit-this-query-value"
-        with patch.object(transport._client, "open", side_effect=OSError("omit-this-cause")):
+        with (
+            patch.object(transport._client, "open", side_effect=[OSError("omit-this-cause")] * 3),
+            patch("fixlog.github.time.sleep"),
+            redirect_stderr(io.StringIO()) as stderr,
+        ):
             with self.assertRaises(Problem) as caught:
                 transport.get(path)
+        self.assertNotIn("omit-this", stderr.getvalue())
         error = str(caught.exception)
         self.assertIn("octo/project", error)
         self.assertNotIn("omit-this", error)

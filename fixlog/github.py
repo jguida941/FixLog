@@ -84,12 +84,21 @@ class GitHub:
     def __init__(self):
         self._client = urllib.request.build_opener(NoRedirect())
 
-    def open_with_waits(self, request, request_description):
-        """GitHub's response. If GitHub is briefly unavailable or its search limit is used up, wait and ask again."""
+    def ask_with_waits(self, request, request_description):
+        """GitHub's answer and its headers.
+
+        If the connection drops, GitHub is briefly unavailable or its search limit is used up, wait and ask again.
+        """
         waits_for_outage, waits_for_search_limit = [2, 6], [60]
         while True:
             try:
-                return self._client.open(request, timeout=30)
+                with self._client.open(request, timeout=30) as response:
+                    data = response.read(16 * 1024 * 1024 + 1)
+                    need(
+                        len(data) <= 16 * 1024 * 1024,
+                        f"GitHub response too large for {request_description}; nothing was published.",
+                    )
+                    return json.loads(data), response.headers
             except urllib.error.HTTPError as error:
                 if error.code in (502, 503, 504):
                     waits = waits_for_outage
@@ -104,7 +113,13 @@ class GitHub:
                     raise
                 if not waits:
                     raise
-                seconds = waits.pop(0)
+            except (OSError, http.client.HTTPException, json.JSONDecodeError, UnicodeDecodeError):
+                # The connection dropped. An answer that was cut short isn't valid JSON.
+                waits = waits_for_outage
+                reason = f"Unable to read a complete GitHub response for {request_description}."
+                if not waits:
+                    raise
+            seconds = waits.pop(0)
             print(f"{reason} Trying again in {seconds} seconds.", file=sys.stderr, flush=True)
             time.sleep(seconds)
 
@@ -128,13 +143,7 @@ class GitHub:
             request = urllib.request.Request(
                 "https://api.github.com" + path, data=body, headers=headers
             )
-            with self.open_with_waits(request, request_description) as response:
-                data = response.read(16 * 1024 * 1024 + 1)
-                need(
-                    len(data) <= 16 * 1024 * 1024,
-                    f"GitHub response too large for {request_description}; nothing was published.",
-                )
-                return json.loads(data), response.headers
+            return self.ask_with_waits(request, request_description)
         except urllib.error.HTTPError as error:
             status_message = f"GitHub returned HTTP {error.code} for {request_description}"
             if error.code in (301, 404, 410) or error.code == 422 and "/commits/" in path:
