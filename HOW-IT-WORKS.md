@@ -128,7 +128,7 @@ With [`skip_if_all_commits_by_others: true`](GUIDE.md#more-about-skip_if_all_com
 
 The list in your README links the change that counts as your fix. If none counts, it shows a label instead. Below the list, the part **Show source links and notes** gives the label of every entry and lists all its changes.
 
-If an entry has several changes, the one with the best rank gives the label, and 1 is the best. If two have the same rank, it is the newer one.
+If an entry has several changes, the one with the best rank gives the label, and 1 is the best. If two have the same rank, it is the newer one. If two fixes are from the same day (UTC), the list links both.
 
 | Label | What it means | Counts | Rank |
 |---|---|---|---|

@@ -10,12 +10,11 @@ from typing import NamedTuple
 
 from .model import (
     CHANGE_STATES,
-    CREDITED_RANK,
+    credited_changes,
     entry_subject,
     github_url,
     visible_entries,
     label_and_date,
-    ranked_changes,
     ref_parts,
     test_links_and_stale_paths,
 )
@@ -53,7 +52,7 @@ def link_naming_its_kind(ref):
 
 
 class Row(NamedTuple):
-    """One entry as the README shows it. The fixes are the changes that give it its label and date."""
+    """One entry as the README shows it. The fixes are the changes that count as one and are from its date."""
 
     date: str
     issue_or_change: str
@@ -68,9 +67,7 @@ def history_rows(config, snapshot):
     for entry in visible_entries(config, snapshot):
         label, date = label_and_date(entry, snapshot)
         fixes = sorted(
-            ref
-            for rank, change_label, ref, facts in ranked_changes(entry, snapshot)
-            if rank == CREDITED_RANK and (change_label, facts["date"]) == (label, date)
+            ref for ref, facts in credited_changes(entry, snapshot) if facts["date"] == date
         )
         rows.append(Row(date, entry_subject(entry), entry, label, fixes))
     rows.sort(key=lambda row: ref_sort_key(row.issue_or_change))
