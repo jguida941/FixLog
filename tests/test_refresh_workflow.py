@@ -10,7 +10,7 @@ import tempfile
 import textwrap
 import unittest
 
-from fixlog.charts import CHART_FILES
+from fixlog.charts import CHART_FILES, OLD_CHART_FILES
 from fixlog.render import MARK
 from fixlog.workflow_settings import SETTING_PARSERS
 
@@ -293,16 +293,18 @@ class WorkflowRefresh(LocalRefresh, unittest.TestCase):
         self.assertFalse(self.git("ls-files", "--", "unrelated", cwd=self.job))
 
     def test_charts_are_published_when_they_are_new_changed_or_gone(self):
-        self.assert_pictures_are_published(sorted(path.as_posix() for path in CHART_FILES))
+        self.assert_pictures_are_published(
+            [path.as_posix() for path in (*CHART_FILES, *OLD_CHART_FILES)]
+        )
 
     def test_cards_are_published_when_they_are_new_changed_or_gone(self):
         self.assert_pictures_are_published(
             [
                 "data/card-gap.svg",
                 *(
-                    f"data/card-{name}-{mode}.svg"
+                    f"data/card-{name}{ending}.svg"
                     for name in ("octo.lamp.issue-4", "button-commit-aaaaaaaaa-1-of-1")
-                    for mode in ("dark", "light")
+                    for ending in ("", "-light")
                 ),
             ]
         )
@@ -310,7 +312,7 @@ class WorkflowRefresh(LocalRefresh, unittest.TestCase):
     def assert_pictures_are_published(self, pictures):
         """Pictures of the caller's own next to them are left alone, and so are the files staged by an earlier step."""
         self.stage_unrelated_files()
-        own_pictures = [self.job / "data" / name for name in ("own.svg", "card-own-light.svg")]
+        own_pictures = [self.job / "data" / name for name in ("own.svg", "card-own.svg")]
         pictures.sort()
         for description, texts in (
             ("all are new", dict.fromkeys(pictures, "first")),
@@ -347,8 +349,8 @@ class WorkflowRefresh(LocalRefresh, unittest.TestCase):
 
     def test_a_picture_of_the_callers_own_with_the_name_of_a_generated_one_is_not_published(self):
         """Fixlog's pictures start with its mark. This holds for a file that is in the log already and for a new one."""
-        committed, new = "data/fixes-by-project-dark.svg", "data/card-octo.lamp.issue-4-light.svg"
-        nowhere = self.job / "data/card-nowhere-dark.svg"
+        committed, new = "data/fixes-by-project.svg", "data/card-octo.lamp.issue-4.svg"
+        nowhere = self.job / "data/card-nowhere.svg"
         (self.writer / committed).write_text("own picture\n")
         self.git("add", committed, cwd=self.writer)
         self.git("commit", "-m", "Add a picture", cwd=self.writer)

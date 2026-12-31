@@ -374,10 +374,10 @@ Both commands work offline. `build` regenerates the README and pictures. `check`
 | --- | --- |
 | A named repository isn’t public | Fixlog checks visibility at both the start and end of a sync. It rejects private and internal repositories even if the token can read them. |
 | A repository in your records isn’t public under its saved name | Fixlog looks it up by its ID, [follows a new name](#all-repositories-of-an-account), and stops without saving if GitHub’s answers contradict each other. |
-| A response is malformed, truncated, or missing a page | Stops without saving. |
+| A response is malformed or missing a page | Stops without saving. |
 | A search returns **1,000 or more** results | Stops because GitHub’s result cap prevents Fixlog from establishing completeness. |
 | An account or repository ID changes, a repository changes fork status or default branch during sync, or a default-branch tip used for comparison moves during sync | Stops without saving. |
-| GitHub returns HTTP 502, 503, or 504 | Retries after 2 seconds and then 6 seconds. If both retries fail, the sync stops. Try again later. |
+| The connection to GitHub drops, or GitHub returns HTTP 502, 503, or 504 | Retries after 2 seconds and then 6 seconds. If both retries fail, the sync stops. Try again later. |
 | GitHub’s search quota runs out | Waits one minute. If the limit still prevents progress, the sync stops. Try again later. |
 | A GitHub Actions run fails | The workflow commits no generated file unless both sync and check succeed. |
 

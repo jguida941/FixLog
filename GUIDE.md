@@ -109,7 +109,7 @@ This is the same fix in all three looks.
 
 **`layout: cards`** gives it a card. The card opens the bug, and its buttons open the change and the test:
 
-<kbd><a href="https://github.com/jguida941/dijkstra-dashboard/issues/6"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/card/card-jguida941.dijkstra-dashboard.issue-6-dark.svg"><img src="examples/card/card-jguida941.dijkstra-dashboard.issue-6-light.svg" width="390" align="top" alt="dijkstra-dashboard, Dec 16, 2026: A* could select a more expensive route at small coordinate scales"></picture></a><br><a href="https://github.com/jguida941/dijkstra-dashboard/pull/16"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/card/card-button-pr-16-1-of-2-dark.svg"><img src="examples/card/card-button-pr-16-1-of-2-light.svg" width="50%" align="top" alt="PR #16"></picture></a><a href="https://github.com/jguida941/dijkstra-dashboard/blob/c9d1b4b1716781076e5abb51271a5fe4b579dd98/tests/core/test_astar_order.py#L27-L44"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/card/card-button-test-2-of-2-dark.svg"><img src="examples/card/card-button-test-2-of-2-light.svg" width="50%" align="top" alt="Test"></picture></a></kbd>&#8288;<a href="https://github.com/jguida941/dijkstra-dashboard/issues/6" aria-hidden="true" tabindex="-1"><picture><source media="(max-width: 440px)" srcset="examples/card/card-gap.svg" width="0" height="140"><img src="examples/card/card-gap.svg" width="8" height="140" align="absmiddle" alt=""></picture></a>
+<kbd><a href="https://github.com/jguida941/dijkstra-dashboard/issues/6"><img src="examples/card/card-jguida941.dijkstra-dashboard.issue-6.svg" width="390" align="top" alt="dijkstra-dashboard, Dec 16, 2026: A* could select a more expensive route at small coordinate scales"></a><br><a href="https://github.com/jguida941/dijkstra-dashboard/pull/16"><img src="examples/card/card-button-pr-16-1-of-2.svg" width="50%" align="top" alt="PR #16"></a><a href="https://github.com/jguida941/dijkstra-dashboard/blob/c9d1b4b1716781076e5abb51271a5fe4b579dd98/tests/core/test_astar_order.py#L27-L44"><img src="examples/card/card-button-test-2-of-2.svg" width="50%" align="top" alt="Test"></a></kbd>&#8288;<a href="https://github.com/jguida941/dijkstra-dashboard/issues/6" aria-hidden="true" tabindex="-1"><picture><source media="(max-width: 440px)" srcset="examples/card/card-gap.svg" width="0" height="140"><img src="examples/card/card-gap.svg" width="8" height="140" align="absmiddle" alt=""></picture></a>
 
 If a bug has no finished fix yet, all three show a [label](HOW-IT-WORKS.md#what-each-label-means) such as `Proposed` or `Reverted` in place of the fix.
 
@@ -120,7 +120,7 @@ More about the cards:
 - **Side by side:** two cards fit next to each other on a wide screen, and one on a phone.
 - **Long titles** end with `…` if they don't fit on two lines. The notes below the cards have the whole title.
 - **With or without charts:** `layout` and [`charts`](#more-about-charts) don't depend on each other. You can show the cards, the charts, both or neither.
-- **The files:** Fixlog keeps the pictures of the cards and buttons in your log's `data` folder, one for light and one for dark mode. It removes those that no listed fix needs any more, or all of them when you choose another layout. If you have hundreds of fixes, [`months`](#more-about-months) keeps the README short.
+- **The files:** Fixlog keeps the pictures of the cards and buttons in your log's `data` folder. It removes those that no listed fix needs any more, or all of them when you choose another layout. If you have hundreds of fixes, [`months`](#more-about-months) keeps the README short.
 
 ### More about `charts`
 
@@ -131,11 +131,12 @@ With `charts: true`, your README shows two pictures between its first lines and 
 
 This one is from the [example page](examples/gvanrossum-mypy/README.md):
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="examples/gvanrossum-mypy/data/fixes-over-time-dark.svg"><img src="examples/gvanrossum-mypy/data/fixes-over-time-light.svg" width="400" alt="28 fixes by year: 20 in 2016, 4 in 2017, 3 in 2018, 1 in 2019 and none from 2020 to 2026."></picture>
+<img src="examples/gvanrossum-mypy/data/fixes-over-time.svg" width="400" alt="28 fixes by year: 20 in 2016, 4 in 2017, 3 in 2018, 1 in 2019 and none from 2020 to 2026.">
 
 - **What they count:** the fixes that your list shows, so [`months`](#more-about-months) shortens the charts too. Each one counts in the month of its date in the list.
 - **Monthly activity:** the small table at the end of your README is left out, because the first picture shows the same fixes.
-- **`theme`** picks the colors. Every theme has light and dark ones, and GitHub shows the ones that fit the reader's own setting. They are also the colors of [`layout: cards`](#more-about-layout). Without charts and cards, a theme or a color does nothing.
+- **`theme`** picks the colors. They are also the colors of [`layout: cards`](#more-about-layout). Without charts and cards, a theme or a color does nothing.
+- **Light and dark:** every theme has colors for both, and the pictures use the ones that fit the reader's GitHub setting. In Safari, they go by the setting of the reader's computer.
 - **The files:** Fixlog keeps the pictures in your log's `data` folder and updates them together with the README. It removes them when you turn the charts off.
 
 ### Colors of your own
@@ -208,7 +209,7 @@ Your log updates without this. You need the command to link a test and to look t
 ```sh
 python3 -m venv "$HOME/.venvs/fixlog"
 . "$HOME/.venvs/fixlog/bin/activate"
-python -m pip install --force-reinstall 'git+https://github.com/jguida941/fixlog.git@c23ca2670d5742f45844d976576db08634dba660'
+python -m pip install --force-reinstall 'git+https://github.com/jguida941/fixlog.git@2329efa960619cb7264f2492f9cef5602e42a8a6'
 ```
 
 This is the version that the workflow in the [README](README.md#start-your-own-log) names. Update both together: change the version in the workflow, and run the last line again with the new version. Without `--force-reinstall`, `pip` can keep the old one.
@@ -396,7 +397,7 @@ If all of this is true, someone probably closed the issue by hand. GitHub then d
 | `fixlog.json has changes that aren't committed` | A step before Fixlog changed that file. Let the step [commit and push it](#add-your-own-steps) first. |
 | `Stale refresh` or `moved during synchronization` | Something was pushed to your log or to one of your projects during the run. Select **Run workflow** on the default branch to start a new run. Don't rerun the old one. |
 | `Search incomplete or at the API result cap` | Run it once more. If the message stays, there is too much to look through at once: set [`since`](#change-a-setting), or move it to a later day. Fixlog then doesn't look for older fixes. |
-| `is malformed or incomplete`, `contradict each other` or a sentence that starts with `Malformed` | GitHub's answer was cut short, or it isn't what Fixlog expects. Run it again later. |
+| `Unable to read a complete GitHub response`, `is malformed or incomplete`, `contradict each other` or a sentence that starts with `Malformed` | The connection to GitHub dropped, or GitHub's answer isn't what Fixlog expects. Run it again later. |
 | `request limit is used up`, `GitHub returned HTTP 503` or `GitHub returned an error` | Try again later. On your computer, a [token](HOW-IT-WORKS.md#authentication-and-rate-limits) gives you a higher limit. If every run stops with the first message, there is too much to read in one run: set [`since`](#change-a-setting) to a later day, or name fewer repositories. Fixes that are already in your log are read again in every run, whatever `since` says. |
 | `isn't public under this name any more` | Use the repository's new name in your settings and entries. Its fixes stay in your log. If it is gone or private, take it out of both. |
 | `has a new name` | Use the new name in your own entries and `exclude` lines. If the repository moved to another account, add its new name to [`repositories`](#change-a-setting) too. If you don't want its fixes any more, take it out again after one run. |
@@ -448,7 +449,7 @@ jobs:
     concurrency: fixlog-public-history
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - uses: jguida941/fixlog@c23ca2670d5742f45844d976576db08634dba660
+      - uses: jguida941/fixlog@2329efa960619cb7264f2492f9cef5602e42a8a6
         with:
           commit: true
 ```

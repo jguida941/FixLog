@@ -8,8 +8,8 @@ import shlex
 import sys
 import tempfile
 
-from .cards import CARD_FILE_PATTERNS, card_files
-from .charts import CHART_FILES
+from .cards import CARD_FILE_PATTERN, card_files
+from .charts import CHART_FILES, OLD_CHART_FILES
 from .curation import RELATIONS, config_after_add, config_after_exclude
 from .github import GitHub, collect
 from .model import (
@@ -33,7 +33,7 @@ from .model import (
     validate_snapshot,
     validated_config,
 )
-from .pictures import picture_files
+from .pictures import picture_file
 from .render import MARK, MARK_BEFORE_RENAME, cards, charts, render
 from .workflow_settings import settings_in_force
 
@@ -208,11 +208,10 @@ class Log:
         """The files that have the name of a chart or of a card's picture. Some may be the user's own."""
         files_named_like_cards = [
             path.relative_to(self.root)
-            for pattern in CARD_FILE_PATTERNS
-            for path in (self.root / "data").glob(pattern)
+            for path in (self.root / "data").glob(CARD_FILE_PATTERN)
             if not path.is_dir()
         ]
-        return [*CHART_FILES, *files_named_like_cards]
+        return [*CHART_FILES, *OLD_CHART_FILES, *files_named_like_cards]
 
     def generated_files(self, snapshot):
         """The content of the README and the pictures for a snapshot, or None for an old picture that has to go."""
@@ -220,7 +219,7 @@ class Log:
         colors = picture_colors(self.config)
         pictures = card_files(cards(self.config, snapshot), colors)
         for chart in charts(self.config, snapshot):
-            pictures |= picture_files(chart, colors)
+            pictures[picture_file(chart.name)] = chart.svg(colors)
         texts |= {path: f"{MARK}\n{svg}" for path, svg in pictures.items()}
         texts[README] = render(self.config, snapshot, self.fixlog_json is not None)
         return {
