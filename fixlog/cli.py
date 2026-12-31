@@ -112,26 +112,19 @@ def utc_today():
     return dt.datetime.now(dt.timezone.utc).date().isoformat()
 
 
-def snapshot_facts_to_compare(snapshot, include_candidates=True):
-    """The part of a snapshot that has to differ before a refresh saves a new one.
+def snapshot_facts_to_compare(snapshot, changes_only):
+    """The facts that a sync compares with the saved ones. If any of them differs, it saves the new check.
 
-    The check date, the settings of the workflow and the position of a known default branch are left out. The list
-    of candidates is optional.
+    Left out are the day of the check and the workflow's settings. Of the tip of a default branch, only whether it is
+    saved counts, because other people's commits move it. With changes_only, the list of candidates is left out too.
     """
-    return {
-        **{
-            name: value
-            for name, value in snapshot.items()
-            if name not in ("checked", "workflow") and (include_candidates or name != "candidates")
-        },
-        "repos": {
-            name: {
-                key: True if key == "default_tip" else value
-                for key, value in repository_facts.items()
-            }
-            for name, repository_facts in snapshot["repos"].items()
-        },
+    left_out = {"checked", "workflow"} | ({"candidates"} if changes_only else set())
+    facts = {name: value for name, value in snapshot.items() if name not in left_out}
+    facts["repos"] = {
+        name: {**repository_facts, "default_tip": "default_tip" in repository_facts}
+        for name, repository_facts in snapshot["repos"].items()
     }
+    return facts
 
 
 def activity_on_date(config, snapshot, date):
@@ -349,7 +342,7 @@ def sync(log, args):
 
 
 def refreshed_snapshot(log, changes_only):
-    """What GitHub says now, or the saved records if none of their facts has to change this month."""
+    """Ask GitHub, and return what the records have to hold now: log.records itself if nothing has to be saved."""
     if log.records is not None:
         validate_saved_records(log.records, before_sync=True)
         need(
@@ -363,20 +356,31 @@ def refreshed_snapshot(log, changes_only):
         if any(True for _ in credited_changes(entry, snapshot))
     )
     snapshot["checked"] = utc_today()
-    workflow = {"workflow": log.workflow_record} if log.workflow_record else {}
-    validate_snapshot({**snapshot, **workflow})
+    if log.workflow_record:
+        snapshot["workflow"] = log.workflow_record
+    validate_snapshot(snapshot)
+    return snapshot_to_save(log.records, snapshot, changes_only)
+
+
+def snapshot_to_save(saved, snapshot, changes_only):
+    """Decide what a sync saves: the new snapshot, only its settings and candidates, or nothing (the saved one itself).
+
+    The first check of a calendar month is saved even if no fact is new. The setting "months" counts back from the
+    saved check, so the README's months have to move on. And GitHub can switch off the schedule of a repository after
+    60 days without activity, so a log without new fixes still gets something to commit each month.
+    """
     if (
-        log.records is not None
-        and log.records.get("checked", "")[:7] == snapshot["checked"][:7]
-        and snapshot_facts_to_compare(log.records, not changes_only)
-        == snapshot_facts_to_compare(snapshot, not changes_only)
+        saved is None
+        or saved.get("checked", "")[:7] != snapshot["checked"][:7]
+        or snapshot_facts_to_compare(saved, changes_only)
+        != snapshot_facts_to_compare(snapshot, changes_only)
     ):
-        if log.records.get("workflow") == log.workflow_record:
-            return log.records
-        # Only the settings are new, such as the layout. The saved check and its day stay, with what review lists now.
-        saved_check = {name: value for name, value in log.records.items() if name != "workflow"}
-        snapshot = {**saved_check, "candidates": snapshot["candidates"]}
-    return {**snapshot, **workflow}
+        return snapshot
+    if saved.get("workflow") == snapshot.get("workflow"):
+        return saved
+    # The settings are new, such as the layout. Apart from them, only the candidates and the tips of the default
+    # branches can differ here. The saved check stays the last one, so its day and its tips stay too.
+    return {**snapshot, "checked": saved["checked"], "repos": saved["repos"]}
 
 
 def print_newly_and_no_longer_counted(records, snapshot, changes_only):
