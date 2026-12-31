@@ -323,17 +323,20 @@ def visible_entries(config, snapshot):
 
 
 def review_suggestions(config, snapshot):
-    """The saved links that the user hasn't excluded, for issues that no entry links a change to yet."""
-    linked_subjects = {
-        entry_subject(entry)
-        for entry in visible_entries(config, snapshot)
-        if entry["implementations"]
+    """The saved links that the user hasn't linked or excluded, for issues that no entry links a fix to yet."""
+    entries = list(visible_entries(config, snapshot))
+    fixed_subjects = {entry_subject(entry) for entry in entries if has_fix_link(entry)}
+    linked_pairs = {
+        (entry_subject(entry), link["ref"])
+        for entry in entries
+        for link in entry["implementations"]
     }
     excluded_refs = set(config["exclude"])
     return [
         suggestion
         for suggestion in snapshot.get("suggestions", [])
-        if suggestion["issue"] not in linked_subjects
+        if suggestion["issue"] not in fixed_subjects
+        and (suggestion["issue"], suggestion["ref"]) not in linked_pairs
         and suggestion["issue"] not in excluded_refs
         and suggestion["ref"] not in excluded_refs
     ]

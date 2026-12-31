@@ -209,6 +209,40 @@ class Closure(unittest.TestCase):
         )
         self.assertEqual(config.read_bytes(), before)
 
+    def test_a_test_never_goes_to_another_change_than_the_named_one(self):
+        self.api.pulls[11] = {
+            **pr(11),
+            "state": "open",
+            "merged": False,
+            "merged_at": None,
+            "closed_at": None,
+        }
+        key, counted, waiting = REPO + "#4", REPO + "!9", REPO + "!11"
+        self.cli("add", key, "--title", "A title", "--full", counted, "--full", waiting)
+        self.cli("sync")
+        config = self.root / "fixlog.json"
+        before = config.read_bytes()
+        for named in (
+            ("--full", waiting),
+            ("--partial", waiting),
+            ("--full", counted, "--full", waiting),
+        ):
+            with self.subTest(named=named):
+                message = self.cli("add", key, *named, "--test", "tests/a.py", rc=2)
+                self.assertIn("Name the one credited change this test belongs to", message)
+                self.assertEqual(config.read_bytes(), before)
+        for named in (
+            (),
+            ("--full", counted),
+            ("--full", counted, "--partial", waiting),
+            ("--reference", waiting),
+        ):
+            with self.subTest(named=named):
+                config.write_bytes(before)
+                self.cli("add", key, *named, "--test", "tests/a.py")
+                entry = json.loads(config.read_bytes())["entries"][0]
+                self.assertEqual(entry["test_source"], {"change": counted, "revision": SHA})
+
     def test_bad_test_sources_leave_all_three_files_alone(self):
         self.cli("sync")
         config = self.root / "fixlog.json"
@@ -359,6 +393,43 @@ class Closure(unittest.TestCase):
         self.cli("sync")
         self.assertNotIn(b"**Merged**", self.outputs()[1])
         self.assertNotIn("Suggested public links", self.cli("review"))
+
+    def test_a_suggestion_stays_until_that_change_or_a_fix_is_linked(self):
+        self.api.events = [self.api.event(sha=None)]
+        self.api.pulls[10] = dict(pr(10), body=self.api.pulls[9]["body"])
+        self.api.pulls[11] = pr(11)
+        self.cli("sync")
+        key, first, second = REPO + "#4", REPO + "!9", REPO + "!10"
+        config, records = self.root / "fixlog.json", self.root / "data" / "records.json"
+        without_entries, suggested_both = config.read_bytes(), records.read_bytes()
+        add = ("add", key, "--title", "A title")
+        add_other_issue = ("add", REPO + "#5", "--title", "Another title")
+        for commands, expected in (
+            ((), [first, second]),
+            ((add,), [first, second]),
+            (((*add, "--reference", second),), [first]),
+            (((*add, "--reference", REPO + "!11"),), [first, second]),
+            (((*add, "--reference", first, "--reference", second),), []),
+            (((*add, "--full", second),), []),
+            (((*add, "--partial", second),), []),
+            (((*add, "--reference", second), ("exclude", first)), []),
+            (((*add, "--reference", second), ("exclude", key)), []),
+            (((*add_other_issue, "--reference", second),), [first, second]),
+        ):
+            config.write_bytes(without_entries)
+            records.write_bytes(suggested_both)
+            for command in commands:
+                self.cli(*command)
+            for after_a_sync in (False, True):
+                with self.subTest(commands=commands, after_a_sync=after_a_sync):
+                    if after_a_sync:
+                        self.cli("sync")
+                    suggested = [
+                        shlex.split(line)[-1]
+                        for line in self.cli("review").splitlines()
+                        if "--reference" in shlex.split(line)
+                    ]
+                    self.assertCountEqual(suggested, expected)
 
     def test_the_order_of_search_results_changes_no_file(self):
         self.api.events = [self.api.event(sha=None)]
@@ -558,6 +629,42 @@ class Closure(unittest.TestCase):
         self.cli("sync")
         self.assertNotIn("auto", json.loads(self.outputs()[0]))
         self.assertNotIn(b"**Merged**", self.outputs()[1])
+
+    def test_a_history_in_several_pages_counts_only_if_every_page_that_github_promised_has_come(
+        self,
+    ):
+        self.cli("sync")
+        before = self.outputs()
+        read = self.api.get
+        label_events = [{"event": "labeled", "id": 1000 + number} for number in range(100)]
+
+        def sync_with(*pages, rc):
+            def get(path):
+                if "/issues/4/timeline?" not in path:
+                    return read(path)
+                page = int(path.rsplit("page=", 1)[1])
+                return deepcopy(pages[page - 1]), page < len(pages)
+
+            with patch.object(self.api, "get", get):
+                output = self.cli("sync", rc=rc)
+            self.assertEqual(self.outputs(), before)
+            return output
+
+        sync_with(self.api.events, rc=0)
+        sync_with(label_events, self.api.events, rc=0)
+        sync_with(self.api.events, label_events, label_events[:3], rc=0)
+        for pages in (
+            (label_events, []),
+            (self.api.events, []),
+            (label_events, [], self.api.events),
+            ([], self.api.events),
+            (label_events, {}),
+            (label_events, None),
+            (label_events, [*label_events, *self.api.events]),
+            ([label_events] * 11),
+        ):
+            with self.subTest([page and len(page) for page in pages]):
+                self.assertIn("timeline", sync_with(*pages, rc=2))
 
     def fail_read(self, path, code):
         api = self.api.get

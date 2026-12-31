@@ -143,6 +143,10 @@ class ClosingPull(FixesInCompass):
                 "a pull request of another repository",
                 {"__typename": "PullRequest", "url": "https://github.com/friend/lamp/pull/9"},
             ),
+            (
+                "a pull request of an owner with an old kind of name",
+                {"__typename": "PullRequest", "url": "https://github.com/Old_Name-/-/pull/9"},
+            ),
         ):
             with self.subTest(name):
                 self.setUp()
@@ -244,6 +248,21 @@ class ClosingPull(FixesInCompass):
             {**sound, "closer": {"__typename": "PullRequest", "url": None}},
             {**sound, "closer": {"__typename": "PullRequest", "url": ""}},
             {**sound, "closer": {"__typename": "PullRequest", "url": 9}},
+            *(
+                {**sound, "closer": {"__typename": "PullRequest", "url": url}}
+                for url in (
+                    "not-a-url",
+                    f"https://github.com/{COMPASS}",
+                    f"https://github.com/{COMPASS}/issues/9",
+                    f"https://github.com/{COMPASS}/pull/",
+                    f"https://github.com/{COMPASS}/pull/0",
+                    f"https://github.com/{COMPASS}/pull/9/files",
+                    f"https://github.com/{COMPASS}/pull/9\n",
+                    f"https://github.com/{COMPASS}/extra/pull/9",
+                    f"https://api.github.com/{COMPASS}/pull/9",
+                    f"http://github.com/{COMPASS}/pull/9",
+                )
+            ),
         ):
             with (
                 self.subTest(record=record),
