@@ -127,6 +127,23 @@ class WorkflowSettings(unittest.TestCase):
         self.assertIn(b"has **0 recorded fixes** since ", self.outputs()[1])
         self.assertEqual(self.counted(), ["octo/compass#4", "octo/lamp#4"])
 
+    def test_the_workflow_can_leave_out_fixes_with_only_commits_by_others(self):
+        self.on_github("sync")
+        before = self.outputs()
+        for text in ("yes", "0", "claude"):
+            with self.subTest(text=text):
+                self.assertIn(
+                    'The "skip_if_all_commits_by_others" must be true or false.',
+                    self.on_github("sync", rc=2, skip_if_all_commits_by_others=text),
+                )
+                self.assertEqual(self.outputs(), before)
+        for text, value in ((" TRUE ", True), ("false", False)):
+            with self.subTest(text=text):
+                self.on_github("sync", skip_if_all_commits_by_others=text)
+                self.assertIs(
+                    self.records()["workflow"]["values"]["skip_if_all_commits_by_others"], value
+                )
+
     def test_the_issue_titles_of_the_workflow_are_true_or_false(self):
         self.on_github("sync")
         before = self.outputs()
@@ -170,6 +187,7 @@ class WorkflowSettings(unittest.TestCase):
             {"repositories": "octo/lamp"},
             {"months": "1"},
             {"issue_titles": "true"},
+            {"skip_if_all_commits_by_others": "true"},
             {"layout": "list"},
         ):
             with self.subTest(values=values):
@@ -218,6 +236,7 @@ class WorkflowSettings(unittest.TestCase):
             "bug_labels": "bug",
             "months": "12",
             "issue_titles": "true",
+            "skip_if_all_commits_by_others": "true",
             "layout": "table",
         }
         self.assertEqual(set(settings), set(SETTING_PARSERS))

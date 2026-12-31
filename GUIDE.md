@@ -35,6 +35,7 @@ You don't need any of them. With all of them, the end of the file looks like thi
       bug_labels: bug
       months: 12
       issue_titles: true
+      skip_if_all_commits_by_others: true
       layout: list
       since: 2026-01-31
       user: your-login
@@ -46,6 +47,7 @@ You don't need any of them. With all of them, the end of the file looks like thi
 | `bug_labels` | The issue labels that mark a bug, separated by commas. If a label holds a colon, put the whole list in quotes: `bug_labels: "bug, type: bug"` | `bug` |
 | `months` | How many calendar months the README lists, such as `12`. The current month counts as one. | All of them |
 | `issue_titles` | `true` to show the title that an issue has on GitHub, for each fix that FixLog found by itself. A title you typed stays. | `Public issue #42` and the like |
+| `skip_if_all_commits_by_others` | `true` to leave out a fix if other accounts wrote every commit in your pull request, such as a coding agent with a GitHub account of its own. This goes for the fixes that FixLog found by itself. | It counts for you, because you opened the pull request |
 | `layout` | `list` to give each fix three short lines instead of a table row: its project and date, its title, and its links | `table` |
 | `since` | The first day to look for fixes, such as `2026-01-31` | No limit |
 | `user` | The GitHub login of the person whose fixes are listed | The account that owns the log |
@@ -72,6 +74,16 @@ With `issue_titles: true`, your README shows words that other people may have wr
 - **Some titles can't be used:** those with more than 240 characters, and those with a character that Python can't print, as some emoji have. Such a fix keeps the title `Public issue #42`.
 
 [`fixlog review`](HOW-IT-WORKS.md#fixlog-review) lists the entries that still need a title.
+
+### More about `skip_if_all_commits_by_others`
+
+A pull request belongs to the person who opened it. If you open one for a coding agent, its fix counts for you, even if you wrote none of it. With `skip_if_all_commits_by_others: true`, it no longer does.
+
+- **One commit of yours is enough** for the fix to stay. The **Commits** tab of a pull request shows whose they are. A merge of `main` into your branch isn't enough, and neither is a line that names you as a co-author. If a pull request closes several issues, such as a release, one commit is enough for all of them.
+- **If GitHub links a commit to no account,** the fix stays too, because that commit can be yours. GitHub does this if the email address in the commit belongs to no account. So an agent that commits without an account, or under your name, looks the same as you.
+- **A fix that you add yourself** with `--full` still counts.
+
+`fixlog review` makes no suggestion for an issue whose fix is left out. `fixlog review --all` still lists your changes. The exact rules are in [If others wrote every commit](HOW-IT-WORKS.md#if-others-wrote-every-commit).
 
 ### More about `layout`
 
@@ -112,7 +124,8 @@ You can also put settings in the file `fixlog.json`, next to the [entries you ad
 ```
 
 - `bug_labels` is a list too: `"bug_labels": ["bug", "type: bug"]`
-- `months` is a number, and `issue_titles` is `true` or `false`: `"months": 12, "issue_titles": true`
+- `months` is a number: `"months": 12`
+- `issue_titles` and `skip_if_all_commits_by_others` are `true` or `false`: `"issue_titles": true`
 - Write logins and repository names in lowercase.
 
 With the workflow file from the [README](README.md#start-your-own-log), you can leave out `user` and `repositories`, as in [this example](#edit-fixlogjson-by-hand).
@@ -128,7 +141,7 @@ Your log updates without this. You need the command to link a test and to look t
 ```sh
 python3 -m venv "$HOME/.venvs/fixlog"
 . "$HOME/.venvs/fixlog/bin/activate"
-python -m pip install 'git+https://github.com/jguida941/FixLog.git@5d302a7282356b2c3468aa0232bc533e84a577d4'
+python -m pip install 'git+https://github.com/jguida941/FixLog.git@f99d054f87a9a4de11138cf3eb02a89db5283645'
 ```
 
 This is the version that the workflow in the [README](README.md#start-your-own-log) names. Update both together.
@@ -294,7 +307,7 @@ Your log updates [once a day](#when-your-log-updates). To update it now, select 
 1. Is the issue closed **as completed**, and not as "not planned"?
 2. Does the issue have the label `bug`, or one from your [`bug_labels`](#change-a-setting) setting?
 3. Does the title or description of your pull request, or the message of your commit, say `Fixes #42` with the issue's number? A link in GitHub's sidebar isn't enough. You can add the words after the merge too.
-4. Did your GitHub account open the pull request, or write the commit?
+4. Did your GitHub account open the pull request, or write the commit? With [`skip_if_all_commits_by_others`](#more-about-skip_if_all_commits_by_others), it isn't enough to open the pull request if other accounts wrote every commit in it.
 5. Is your change on the project's default branch? A change that is only in a fork or in another branch doesn't count.
 6. Do your settings cover it? Look at [`repositories`](#change-a-setting), [`since`](HOW-IT-WORKS.md#what-since-leaves-out), [`months`](#more-about-months) and the [`exclude`](#hide-an-entry) list.
 
@@ -352,7 +365,7 @@ jobs:
     concurrency: fixlog-public-history
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - uses: jguida941/FixLog@5d302a7282356b2c3468aa0232bc533e84a577d4
+      - uses: jguida941/FixLog@f99d054f87a9a4de11138cf3eb02a89db5283645
         with:
           commit: true
 ```
