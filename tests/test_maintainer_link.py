@@ -411,6 +411,53 @@ class MaintainerLinks(unittest.TestCase):
         )  # Lagged issue still claims the older closure.
         self.assert_only_suggestion(self.observe())
 
+    def test_after_a_reopening_only_a_comment_written_since_counts(self):
+        reopen = self.api.event(key=89, sha=None, when=CLOCK + "15Z", kind="reopened")
+        closed = self.api.event(key=88, sha=None, when=CLOCK + "25Z")
+        closed["actor"] = self.api.owner
+        self.api.events[-1]["id"] = 87
+        self.api.events.extend([reopen, closed])
+        self.api.issues[4]["closed_at"] = CLOCK + "25Z"
+        self.assert_only_suggestion(self.observe())
+        report = self.api.events[2]
+        for second in ("15Z", "20Z", "25Z", "30Z"):
+            with self.subTest(earlier_report_edited_at=second):
+                report["updated_at"] = CLOCK + second
+                self.assert_only_suggestion(self.observe())
+        report["updated_at"] = CLOCK + "08Z"
+        new_report = self.api.receipt(key=96)
+        self.api.events.append(new_report)
+        for second, counts in (("15Z", False), ("16Z", True), ("25Z", True), ("26Z", False)):
+            with self.subTest(new_report_written_at=second):
+                new_report.update(created_at=CLOCK + second, updated_at=CLOCK + second)
+                if counts:
+                    self.assert_report(self.observe(), expected=96)
+                else:
+                    self.assert_only_suggestion(self.observe())
+        new_report.update(created_at=CLOCK + "20Z", updated_at=CLOCK + "20Z")
+        report.update(body="It still fails for me.", updated_at=CLOCK + "22Z")
+        self.assert_only_suggestion(self.observe())
+
+    def test_an_edit_after_the_close_hides_no_comment_that_was_there(self):
+        self.assert_report(self.observe())
+        note = self.api.receipt(key=96)
+        self.api.events.append(note)
+        for body in ("Still fails", "Thanks", self.api.events[2]["body"]):
+            note.update(body=body, created_at=CLOCK + "09Z")
+            for second in ("08Z", "09Z", "12Z"):  # An edit from before the comment makes no sense.
+                with self.subTest(body=body, updated_at=second):
+                    note["updated_at"] = CLOCK + second
+                    if body == self.api.events[2]["body"] and second == "09Z":
+                        self.assert_report(self.observe(), expected=96)
+                    else:
+                        self.assert_only_suggestion(self.observe())
+        for created_at in ("07Z", "11Z"):
+            with self.subTest(created_at=created_at):
+                note.update(
+                    body="Still fails", created_at=CLOCK + created_at, updated_at=CLOCK + "12Z"
+                )
+                self.assert_report(self.observe())
+
     def test_repeated_receipts_for_one_pair_collapse_but_distinct_pairs_do_not(self):
         repeated = self.api.receipt(key=96)
         repeated.update(created_at=CLOCK + "09Z", updated_at=CLOCK + "09Z")

@@ -327,7 +327,11 @@ def is_mention_from_pull(event, pull, repository_id):
 
 
 def user_comments_before_close(issue, timeline, closed_at, user_id):
-    """The user's own comments since the last change before the latest close, each with the time of its last edit."""
+    """The user's own comments that were there at the latest close, each with the time of its last known edit.
+
+    A comment from before a reopening, or edited after the close, has no text: it can't report the fix, but it can still
+    be newer than a comment that does.
+    """
     (closing_event_time, _), earlier_change_times, other_events = timeline
     repository, _, number = ref_parts(issue)
     issue_url = f"https://api.github.com/repos/{repository}/issues/{number}"
@@ -349,10 +353,17 @@ def user_comments_before_close(issue, timeline, closed_at, user_id):
         created_at, updated_at = (
             utc_moment(event.get(field)) for field in ("created_at", "updated_at")
         )
-        if created_at <= updated_at <= min(closing_event_time, closed_at) and not any(
-            time >= updated_at for time in earlier_change_times
-        ):
-            comments.append((updated_at, event))
+        last_moment = min(closing_event_time, closed_at)
+        if created_at > last_moment:
+            continue
+        text_is_known = created_at <= updated_at <= last_moment
+        can_report = text_is_known and all(time < created_at for time in earlier_change_times)
+        comments.append(
+            (
+                updated_at if text_is_known else created_at,
+                event if can_report else {**event, "body": None},
+            )
+        )
     return comments
 
 
