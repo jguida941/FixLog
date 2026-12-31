@@ -82,7 +82,8 @@ def first_listed_month(config, snapshot):
     if "months" not in config or "checked" not in snapshot:
         return None
     year, month, _ = map(int, snapshot["checked"].split("-"))
-    first_month_number = 12 * year + month - config["months"]
+    # January of the year 1 has the number 12. No date is earlier.
+    first_month_number = max(12, 12 * year + month - config["months"])
     return f"{first_month_number // 12:04}-{first_month_number % 12 + 1:02}"
 
 

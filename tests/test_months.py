@@ -108,6 +108,14 @@ class Months(unittest.TestCase):
         self.assertEqual(self.listed_issues(), [7, 8])
         self.assertIn("has **2 recorded fixes** since 0999-12-01", self.readme())
 
+    def test_a_list_longer_than_the_calendar_starts_in_january_of_the_year_1(self):
+        self.fix(6, "0001-01-01")
+        for checked in ("0001-02-28", "0100-11-30", "0100-12-31"):
+            with self.subTest(checked=checked):
+                self.sync(months=1200, on=checked)
+                self.assertEqual(self.listed_issues(), [6])
+                self.assertIn("has **1 recorded fix** since 0001-01-01", self.readme())
+
     def test_the_readme_moves_on_with_the_month_of_the_saved_check_and_not_before(self):
         self.sync(months=1, on="2026-03-20")
         march = self.outputs()
