@@ -217,6 +217,63 @@ class WorkflowSettings(unittest.TestCase):
                 for path, colors in zip(pictures, THEMES[theme].values()):
                     self.assertIn(colors.bars, path.read_text())
 
+    def test_the_workflow_sets_colors_as_a_user_types_them(self):
+        """The first text is what stands in the file, and the second is what YAML makes of it and GitHub hands over."""
+        light, dark = [
+            self.root / "data" / f"fixes-over-time-{mode}.svg" for mode in ("light", "dark")
+        ]
+        for typed, text, colors in (
+            ("purple", "purple", ("#8250df", "#a371f7")),
+            ('"#0a1f44, #ffd400"', "#0a1f44, #ffd400", ("#0a1f44", "#ffd400")),
+            ("'#8250DF'", "#8250DF", ("#8250df", "#8250df")),
+        ):
+            with self.subTest(typed=typed):
+                self.workflow.write_text(workflow_text({"charts": "true", "color": typed}))
+                self.on_github("sync", handed_over=json.dumps({"charts": "true", "color": text}))
+                for path, color in zip((light, dark), colors):
+                    self.assertIn(color, path.read_text())
+                self.assertEqual(self.records()["workflow"]["values"]["color"], text)
+                self.cli("check")
+                self.write_fixlog_json(color=text)
+                self.on_github("sync", handed_over=json.dumps({"charts": "true", "color": text}))
+                (self.root / "fixlog.json").unlink()
+
+    def test_a_color_without_quotes_is_named_and_not_ignored(self):
+        """YAML reads a # after a space as the start of a comment, so the setting reaches Fixlog without its value."""
+        self.on_github("sync", charts="true")
+        before = self.outputs()
+        for name in ("color", "background_color", "secondary_text_color", "theme"):
+            for typed, code in (
+                ("#8250df", "#8250df"),
+                (" #8250DF  ", "#8250DF"),
+                ("#8250df # my purple", "#8250df"),
+                ("#0a1f44, #ffd400", "#0a1f44, #ffd400"),
+                ("#8250df, blue", "#8250df, blue"),
+                ("#fff", "#fff"),
+            ):
+                with self.subTest(name=name, typed=typed):
+                    self.workflow.write_text(workflow_text({"charts": "true", name: typed}))
+                    for handed_over in ({"charts": "true", name: ""}, {"charts": "true"}):
+                        message = self.on_github("sync", rc=2, handed_over=json.dumps(handed_over))
+                        self.assertIn(
+                            f'Put the value of "{name}" in quotes: {name}: "{code}". '
+                            "Without them, YAML reads the # as the start of a comment.",
+                            message,
+                        )
+                    self.assertEqual(self.outputs(), before)
+
+    def test_a_comment_after_a_color_setting_does_no_harm(self):
+        for name in ("color", "theme"):
+            for typed in ("  # my color later", "", "# add mine later", "#add mine later", "#"):
+                with self.subTest(name=name, typed=typed):
+                    self.workflow.write_text(workflow_text({"charts": "true", name: typed}))
+                    self.on_github("sync", handed_over=json.dumps({"charts": "true", name: ""}))
+                    self.assertEqual(self.records()["workflow"]["values"], {"charts": True})
+        self.workflow.write_text(
+            workflow_text({"color": "purple # was #8250df", "theme": "github # color: #8250df"})
+        )
+        self.on_github("sync", handed_over='{"color": "purple", "theme": "github"}')
+
     def test_another_setting_alone_keeps_the_day_and_the_facts_of_the_saved_check(self):
         self.github.add_issue("octo/lamp", 6, by="octo")
         with patch("fixlog.cli.utc_today", return_value="2026-03-02"):
@@ -328,6 +385,11 @@ class WorkflowSettings(unittest.TestCase):
             "layout": "table",
             "charts": "true",
             "theme": "github",
+            "color": "purple",
+            "text_color": "#000000, #ffffff",
+            "secondary_text_color": "gray",
+            "border_color": "blue",
+            "background_color": "#fff8e7, #0d1117",
         }
         self.assertEqual(set(settings), set(SETTING_PARSERS))
         self.on_github("sync", **settings)

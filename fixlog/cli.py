@@ -13,6 +13,7 @@ from .curation import RELATIONS, config_after_add, config_after_exclude
 from .github import GitHub, collect
 from .model import (
     Problem,
+    chart_colors,
     credited_changes,
     entry_refs,
     entry_subject,
@@ -203,7 +204,7 @@ class Log:
         """The content of the README and the charts for a snapshot, or None for an old chart that has to go."""
         texts = {path: None for path in CHART_FILES if self.is_generated(path)}
         for chart in charts(self.config, snapshot):
-            for path, svg in chart.files(self.config.get("theme", "github")).items():
+            for path, svg in chart.files(chart_colors(self.config)).items():
                 texts[path] = f"{MARK}\n{svg}"
         texts[README] = render(self.config, snapshot, self.fixlog_json is not None)
         return {

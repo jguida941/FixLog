@@ -27,7 +27,7 @@ Five words come up often:
 2. Under `with:`, add the settings you need, with your own values.
 3. Commit the file. GitHub then runs Fixlog and updates your README.
 
-You don't need any of them. With all of them, the end of the file looks like this:
+You don't need any of them. With all of them, except for [four more colors](#colors-of-your-own), the end of the file looks like this:
 
 ```yaml
     with:
@@ -39,6 +39,7 @@ You don't need any of them. With all of them, the end of the file looks like thi
       layout: list
       charts: true
       theme: github
+      color: purple
       since: 2026-01-31
       user: your-login
 ```
@@ -53,6 +54,7 @@ You don't need any of them. With all of them, the end of the file looks like thi
 | `layout` | `list` to give each fix three short lines instead of a table row: its project and date, its title, and its links | `table` |
 | `charts` | `true` to show your fixes over time and by project in pictures above the list | No pictures |
 | `theme` | The colors of the charts: `github` or `tokyo-night` | `github` |
+| `color` | Your own color for the bars in the charts, by name such as `purple`, or by code and in quotes such as `"#8250df"`. See [Colors of your own](#colors-of-your-own). | The theme's color |
 | `since` | The first day to look for fixes, such as `2026-01-31` | No limit |
 | `user` | The GitHub login of the person whose fixes are listed | The account that owns the log |
 
@@ -119,8 +121,33 @@ This one is from the [example page](examples/gvanrossum-mypy/README.md):
 <picture><source media="(prefers-color-scheme: dark)" srcset="examples/gvanrossum-mypy/data/fixes-over-time-dark.svg"><img src="examples/gvanrossum-mypy/data/fixes-over-time-light.svg" width="400" alt="28 fixes by year: 20 in 2016, 4 in 2017, 3 in 2018, 1 in 2019 and none from 2020 to 2026."></picture>
 
 - **What they count:** the fixes that your list shows, so [`months`](#more-about-months) shortens the charts too. Each one counts in the month of its date in the list.
-- **`theme`** picks the colors. Every theme has light and dark ones, and GitHub shows the ones that fit the reader's own setting. Without `charts: true`, a theme does nothing.
+- **`theme`** picks the colors. Every theme has light and dark ones, and GitHub shows the ones that fit the reader's own setting. Without `charts: true`, a theme or a color does nothing.
 - **The files:** Fixlog keeps the pictures in your log's `data` folder and updates them together with the README. It removes them when you turn the charts off.
+
+### Colors of your own
+
+To change the color of the bars, add one line below `charts: true`:
+
+```yaml
+    with:
+      charts: true
+      color: purple
+```
+
+- **By name:** `blue`, `green`, `purple`, `pink`, `red`, `orange`, `yellow` or `gray`. Each has one shade for light mode and one for dark mode.
+- **By code:** `color: "#8250df"`. Type the quotes too. Without them, YAML reads the `#` as the start of a comment.
+- **One for light and one for dark:** `color: "#0a1f44, #ffd400"`. A single code is for both.
+
+You can change the other colors in the same way. What you leave out keeps the color of your theme.
+
+| Setting | What it colors |
+|---|---|
+| `text_color` | The titles, the numbers and the names of projects |
+| `secondary_text_color` | The small text, such as the months |
+| `border_color` | The frame and the line under the bars |
+| `background_color` | The background |
+
+If a color can hardly be seen on its background, the run stops, your README stays as it was, and the message names a value that works.
 
 **To add a theme,** fork Fixlog, copy a theme in [`fixlog/themes.py`](fixlog/themes.py) under a new name and change its colors. In your log, name your fork and your commit after `uses:`, and type the new name after `theme:`. If others may like it too, open a pull request.
 
@@ -149,6 +176,7 @@ You can also put settings in the file `fixlog.json`, next to the [entries you ad
 - `bug_labels` is a list too: `"bug_labels": ["bug", "type: bug"]`
 - `months` is a number: `"months": 12`
 - `issue_titles`, `skip_if_all_commits_by_others` and `charts` are `true` or `false`: `"issue_titles": true`
+- A color is text: `"color": "purple"` or `"color": "#0a1f44, #ffd400"`
 - Write logins and repository names in lowercase.
 
 With the workflow file from the [README](README.md#start-your-own-log), you can leave out `user` and `repositories`, as in [this example](#edit-fixlogjson-by-hand).
@@ -390,7 +418,7 @@ A newer version can read what an older one saved, but not always the other way r
 
 - **The README:** its first line now says `Fixlog` instead of `FixLog`. A version from before that change doesn't recognize the new line and stops.
 - **The records:** once you hide a fix with a newer version, they hold more than an older one can read.
-- **The charts:** a version from before them doesn't know the settings `charts` and `theme`, and leaves the pictures in your log. Take both settings out and let Fixlog run once before you go back.
+- **The charts:** a version from before them doesn't know the settings `charts` and `theme`, and leaves the pictures in your log. Take both settings out and let Fixlog run once before you go back. If only the [settings for colors](#colors-of-your-own) are too new for it, take those out.
 
 Get `README.md` and `data/records.json` from before the upgrade out of your log's Git history. Commit them together with the old `uses:` line, and let Fixlog run.
 

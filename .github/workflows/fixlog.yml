@@ -33,6 +33,21 @@ on:
       theme:
         description: "The colors of the charts: github or tokyo-night. Default: github."
         type: string
+      color:
+        description: "The bars in a color of your own: a word such as purple or a code such as #8250df in quotes. Two with a comma between them are for light and dark. Default: the theme's."
+        type: string
+      text_color:
+        description: "Titles, names and numbers in the charts. Colors as for color. Default: the theme's."
+        type: string
+      secondary_text_color:
+        description: "The small text in the charts. Colors as for color. Default: the theme's."
+        type: string
+      border_color:
+        description: "The frame and the lines in the charts. Colors as for color. Default: the theme's."
+        type: string
+      background_color:
+        description: "The background of the charts. Colors as for color. Default: the theme's."
+        type: string
 
 permissions:
   contents: write

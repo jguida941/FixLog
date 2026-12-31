@@ -58,7 +58,7 @@ The workflow runs daily and whenever you change `fixlog.json` or the workflow fi
 
 ## More in the guide
 
-- [Choose repositories, labels, months, a table or a list, charts, a GitHub user and a start date](GUIDE.md#change-a-setting)
+- [Choose repositories, labels, months, a table or a list, charts and their colors, a GitHub user and a start date](GUIDE.md#change-a-setting)
 - [Add, rename or hide an entry](GUIDE.md#add-rename-or-hide-an-entry)
 - [Link a specific implementation or regression test](GUIDE.md#link-a-test-or-a-commit)
 - [Run Fixlog from the command line](GUIDE.md#use-it-from-the-command-line)
