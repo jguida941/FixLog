@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fixlog-cli"
-version = "0.6.0"
+version = "0.7.0"
 description = "Build an evidence-linked history of your public GitHub fixes."
 requires-python = ">=3.10"
 readme = "README.md"
