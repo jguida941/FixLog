@@ -11,7 +11,7 @@ These are the exact rules. The [guide](GUIDE.md) has the steps for using FixLog,
 
 ## What gets added automatically?
 
-FixLog adds an entry when GitHub shows which of your changes closed a bug. If a change of yours names an issue but the conditions below aren't all met, the possible fix waits in `fixlog review`. The exception is a commit without a pull request if you [track a whole account](#all-repositories-of-an-account).
+FixLog adds an entry when GitHub shows which of your changes closed a bug. If a change of yours names an issue but the conditions below aren't all met, the possible fix waits in `fixlog review`. There are two exceptions: a commit without a pull request if you [track a whole account](#all-repositories-of-an-account), and an issue whose fix is left out because [others wrote every commit](#if-others-wrote-every-commit).
 
 **Where it looks:** FixLog reads the titles and descriptions of your pull requests and the messages of your commits for `Fixes #42`, `Closes #42` or `Resolves #42`, also in the middle of a sentence. Other forms such as `fix` or `closed` work too, and so does the full link to an issue in place of `#42`. The issue has to be in the same repository. To name two issues, repeat the word: `Fixes #42, fixes #43`. In a pull request, FixLog also reads lines that start with `Refs`, such as `Refs #42, #43`. All these words only show FixLog where to look. They never count as proof.
 
@@ -80,7 +80,8 @@ Every sync checks the automatic entries again, even if the description of the pu
 
 - the issue is reopened, or closed once more without the same proof,
 - the issue is now closed as "not planned",
-- the issue loses its bug label, or you change `bug_labels`, or
+- the issue loses its bug label, or you change `bug_labels`,
+- you set `skip_if_all_commits_by_others`, and [no commit in the change can be yours](#if-others-wrote-every-commit), or
 - the change is no longer on the default branch.
 
 If GitHub named your pull request or commit, the entry stays even after you change `Fixes #42` to `Partly fixes #42`. To stop counting it, link the change with `--partial`.
@@ -99,8 +100,20 @@ FixLog knows you by the number of your GitHub account, not by your login, your G
 
 - A pull request belongs to the account that opened it, even if others wrote some of its lines.
 - A commit belongs to the GitHub account that its author is linked to. A line such as `Co-authored-by:` in a commit message doesn't make it yours.
-- If you merge someone else's pull request, the merge commit isn't your change, even though GitHub names you as its author. FixLog asks GitHub who opened the pull request. If GitHub can't show it any more, the merge commit counts for nobody.
+- If you merge someone else's pull request, the merge commit isn't your change, even though GitHub names you as its author. FixLog asks GitHub who opened the pull request.
+- For many old merges GitHub doesn't say which pull request it was. Then FixLog looks up the one that the message names, as in `Merge pull request #12 from …`, and checks that its last commit is what was merged. If it isn't, or the pull request is gone, the merge belongs to the account that wrote all the commits it brought in. If several accounts did, if GitHub can't name one of them, or if there are 250 commits or more, the merge counts for nobody.
 - Commenting on an issue, being assigned to it or closing it doesn't make a change yours.
+
+### If others wrote every commit
+
+With [`skip_if_all_commits_by_others: true`](GUIDE.md#more-about-skip_if_all_commits_by_others), FixLog also asks GitHub who wrote the commits, for every fix that it found by itself or through [your own comment](#your-own-comment-names-your-pull-request). It leaves the fix out if each commit belongs to a GitHub account other than yours.
+
+- **Which commits:** those of the pull request. If GitHub names a merge commit or a squashed commit as what closed the issue, FixLog looks up the pull request behind it. For a merge that you pushed without a pull request, it takes the commits that the merge brought in. Any other commit counts only if you wrote it, so it stays.
+- **Merges** among the commits aren't looked at. If there is nothing else, the fix stays.
+- **The fix also stays** if GitHub links one of the commits to no account, or if there are 250 commits or more, because GitHub doesn't list them all.
+- **If you squash a pull request into a branch such as `dev`,** GitHub shows whoever opened that pull request as the author of the squashed commit. FixLog goes by that when `dev` is merged. With a merge commit in place of a squash, each commit keeps its author.
+- **A change that you linked yourself** with `--full` isn't checked.
+- **Without a token,** FixLog can't ask which pull request closed an issue. Then `fixlog review` can suggest a fix that this setting would leave out.
 
 ### All repositories of an account
 

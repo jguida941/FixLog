@@ -122,6 +122,19 @@ class MaintainerLinks(unittest.TestCase):
             self.assertNotIn("FIXLOG_GITHUB_TOKEN", self.cli("sync"))
             self.assert_report(json.loads(self.outputs()[0]))
 
+    def test_it_can_be_left_out_like_any_fix_if_others_wrote_every_commit(self):
+        self.config["skip_if_all_commits_by_others"] = True
+        self.save()
+        answer = self.api.get
+        for author, counts in (({**self.api.owner, "id": 77}, False), (self.api.owner, True)):
+            commits = [{"sha": "c" * 40, "author": author, "parents": [{"sha": "d" * 40}]}]
+
+            def get(path):
+                return (commits, False) if "/pulls/9/commits" in path else answer(path)
+
+            with self.subTest(author=author), patch.object(self.api, "get", side_effect=get):
+                self.assertEqual(ISSUE in self.observe().get("auto", {}), counts)
+
     def test_the_comment_does_not_count_if_github_names_another_pull_request(self):
         self.api.events[-1]["node_id"] = "CE_88"
         issue, pull = {"url": f"{BASE}/issues/4"}, {"__typename": "PullRequest"}

@@ -352,7 +352,14 @@ def validated_config(config):
     need_fields(
         config,
         ("version", "user", "repositories", "entries", "exclude"),
-        ("since", "bug_labels", "months", "issue_titles", "layout"),
+        (
+            "since",
+            "bug_labels",
+            "months",
+            "issue_titles",
+            "skip_if_all_commits_by_others",
+            "layout",
+        ),
     )
     labels = config.get("bug_labels", ["bug"])
     need(
@@ -381,10 +388,8 @@ def validated_config(config):
         or (type(config["months"]) is int and 1 <= config["months"] <= MOST_MONTHS),
         f'The "months" must be a whole number from 1 to {MOST_MONTHS}, such as 12.',
     )
-    need(
-        type(config.get("issue_titles", False)) is bool,
-        'The "issue_titles" must be true or false.',
-    )
+    for name in ("issue_titles", "skip_if_all_commits_by_others"):
+        need(type(config.get(name, False)) is bool, f'The "{name}" must be true or false.')
     need(
         config.get("layout", "table") in ("table", "list"),
         'The "layout" must be "table" or "list".',

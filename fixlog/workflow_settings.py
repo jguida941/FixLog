@@ -45,6 +45,7 @@ SETTING_PARSERS = {
     "bug_labels": lambda text: split_list(text, r"[,\n]"),
     "months": number_or_text,
     "issue_titles": true_false_or_text,
+    "skip_if_all_commits_by_others": true_false_or_text,
     "layout": lambda text: text.strip().lower(),
 }
 

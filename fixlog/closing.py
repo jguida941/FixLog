@@ -98,6 +98,23 @@ def has_type(value, expected):
     return value is expected if expected in (None, MISSING) else type(value) is expected
 
 
+def read_every_page(api, path, description):
+    """All items of a list that GitHub hands out in pages of 100. A missing or malformed page is an error."""
+    items = []
+    for page in range(1, 11):
+        page_of_items, has_next_page = api.get(f"{path}?per_page=100&page={page}")
+        need(
+            isinstance(page_of_items, list)
+            and len(page_of_items) <= 100
+            and (page_of_items or page == 1 and not has_next_page),
+            f"GitHub's list of {description} is malformed or incomplete.",
+        )
+        items += page_of_items
+        if not has_next_page:
+            return items
+    raise Problem(f"GitHub's list of {description} is too long to read.")
+
+
 def searchable_text(text):
     """A text from GitHub, or nothing if it is missing or too long to search."""
     return text if isinstance(text, str) and len(text) <= 65536 else ""

@@ -72,11 +72,14 @@ class Waiting(unittest.TestCase):
     def test_a_longer_outage_stops_the_command_as_before(self):
         result, waits, _ = self.read(*[failure(503) for _ in range(3)])
         self.assertIn("GitHub returned HTTP 503 for octo/compass/issues/4", result)
-        pulls_of_commit = f"octo/compass/commits/{'a' * 40}/pulls"
-        result, _, _ = self.read(
-            *[failure(503) for _ in range(3)], path=f"/repos/{pulls_of_commit}?per_page=100"
-        )
-        self.assertIn(f"GitHub returned HTTP 503 for {pulls_of_commit}", result)
+        for artifact in (
+            f"octo/compass/commits/{'a' * 40}/pulls",
+            "octo/compass/pulls/9/commits",
+        ):
+            result, _, _ = self.read(
+                *[failure(503) for _ in range(3)], path=f"/repos/{artifact}?per_page=100&page=1"
+            )
+            self.assertIn(f"GitHub returned HTTP 503 for {artifact}", result)
         self.assertEqual(waits, [2, 6])
 
     def test_a_used_up_search_limit_is_waited_out_for_a_minute(self):

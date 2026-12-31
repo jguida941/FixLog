@@ -19,6 +19,7 @@ from .closing import (
     issues_after_closing_words,
     issue_timeline,
     mentioned_issues,
+    read_every_page,
 )
 from .model import (
     NotPublicOnGitHub,
@@ -40,6 +41,9 @@ from .model import (
     wildcard_owner,
 )
 
+# GitHub lists no more commits than this, neither for a comparison nor for a pull request.
+MAX_LISTED_COMMITS = 250
+
 
 def is_limit_used_up(error):
     return error.code in (403, 429) and error.headers.get("X-RateLimit-Remaining") == "0"
@@ -59,7 +63,7 @@ def description_of_request(path):
         if is_repository_name(repository):
             artifact = parts[4] if len(parts) > 4 else ""
             if re.fullmatch(
-                r"(?:issues/(?:comments/)?[0-9]+(?:/timeline)?|pulls/[0-9]+|commits/[0-9a-f]{40}(?:/pulls)?)",
+                r"(?:issues/(?:comments/)?[0-9]+(?:/timeline)?|pulls/[0-9]+(?:/commits)?|commits/[0-9a-f]{40}(?:/pulls)?)",
                 artifact,
             ):
                 return f"{repository}/{artifact}"
@@ -222,6 +226,58 @@ def author_id(answer, kind):
     return account["id"]
 
 
+def commits_of_merge(api, repository, merge_sha, parent_shas):
+    """The commits that a merge brought in, and the merge itself, or None if GitHub doesn't list all of them."""
+    comparison, _ = api.get(f"/repos/{repository}/compare/{parent_shas[0]}...{merge_sha}")
+    need(
+        has_type(comparison, {"total_commits": int, "commits": list})
+        and comparison["total_commits"] > 0
+        and len(comparison["commits"]) == min(comparison["total_commits"], MAX_LISTED_COMMITS),
+        "Malformed list of the commits in a merge.",
+    )
+    return comparison["commits"] if comparison["total_commits"] <= MAX_LISTED_COMMITS else None
+
+
+def commits_of_pull(api, repository, number):
+    """The commits in a pull request, or None if there may be more than GitHub lists."""
+    commits = read_every_page(
+        api, f"/repos/{repository}/pulls/{number}/commits", f"the commits of {repository}!{number}"
+    )
+    return commits if len(commits) < MAX_LISTED_COMMITS else None
+
+
+def authors_of_commits(commits):
+    """The accounts that wrote the commits, with None for an unknown one. A merge isn't anyone's own work."""
+    need(
+        all(has_type(commit, {"parents": list}) for commit in commits),
+        "Malformed list of commits.",
+    )
+    return {author_id(commit, "@") for commit in commits if len(commit["parents"]) < 2}
+
+
+def pulls_merged_as(api, repository, sha):
+    """The pull requests whose merge made this commit: a merge commit, a squashed one or the last rebased one."""
+    pulls = read_every_page(
+        api, f"/repos/{repository}/commits/{sha}/pulls", f"the pull requests of {repository}@{sha}"
+    )
+    for pull in pulls:
+        need(
+            has_type(pull, {"number": int, "html_url": str, "merge_commit_sha": (str, None)})
+            and pull["html_url"].endswith(f"/pull/{pull['number']}")
+            and (
+                pull["merge_commit_sha"] is None or SHA_PATTERN.fullmatch(pull["merge_commit_sha"])
+            ),
+            "Malformed list of a commit's pull requests.",
+        )
+    return [
+        pull
+        for pull in pulls
+        if pull["merge_commit_sha"] == sha
+        # A commit can also be in a pull request of another repository, such as a fork.
+        and pull["html_url"].lower() == github_url(f"{repository}!{pull['number']}")
+    ]
+
+
 def change_author_id(api, answer, ref, user_id):
     """The account that a pull request or commit belongs to, or None if no single account is known.
 
@@ -234,31 +290,60 @@ def change_author_id(api, answer, ref, user_id):
         return author
     parents = answer.get("parents")
     need(
-        isinstance(parents, list) and all(isinstance(parent, dict) for parent in parents),
+        isinstance(parents, list)
+        and all(
+            has_type(parent, {"sha": str}) and SHA_PATTERN.fullmatch(parent["sha"])
+            for parent in parents
+        ),
         "Malformed list of a commit's parents.",
     )
     if len(parents) < 2:
         return author
-    pulls, _ = api.get(f"/repos/{repository}/commits/{sha}/pulls?per_page=100")
-    need(
-        isinstance(pulls, list)
-        and all(has_type(pull, {"merge_commit_sha": (str, None)}) for pull in pulls),
-        "Malformed list of a commit's pull requests.",
-    )
-    openers = {author_id(pull, "!") for pull in pulls if pull["merge_commit_sha"] == sha}
+    openers = {author_id(pull, "!") for pull in pulls_merged_as(api, repository, sha)}
     if openers:
         return openers.pop() if len(openers) == 1 else None
-    # GitHub lists no pull request for many old merges, but the message that it wrote for the button names one.
+    # GitHub lists no pull request for many old merges, but the message that it wrote for the button names one. Anyone
+    # can write such a message, and the number can be another repository's, so the merge must hold the pull request.
     named_pull = re.match(
         r"Merge pull request #([1-9][0-9]{0,9}) from ", answer["commit"]["message"]
     )
     if not named_pull:
         return author
-    try:
+    parent_shas = [parent["sha"] for parent in parents]
+    with contextlib.suppress(NotPublicOnGitHub):
         pull, _ = api.get(f"/repos/{repository}/pulls/{named_pull[1]}")
-    except NotPublicOnGitHub:
-        return None
-    return author_id(pull, "!")
+        need(
+            has_type(pull, {"head": dict}) and has_type(pull["head"], {"sha": str}),
+            "Malformed pull request.",
+        )
+        if pull["head"]["sha"] in parent_shas[1:]:
+            return author_id(pull, "!")
+    commits = commits_of_merge(api, repository, sha, parent_shas)
+    authors = authors_of_commits(commits) if commits else set()
+    return authors.pop() if len(authors) == 1 else None
+
+
+def has_only_commits_by_others(api, ref, parents, user_id):
+    """Whether every commit in one of the user's changes is by another account.
+
+    A commit without a known account can be the user's, and so can one that GitHub doesn't list. The parents are those
+    of a commit. A merge that the user pushed without a pull request holds the commits that it brought in.
+    """
+    repository, kind, number_or_sha = ref_parts(ref)
+    if kind == "!":
+        commit_lists = [commits_of_pull(api, repository, number_or_sha)]
+    else:
+        commit_lists = [
+            commits_of_pull(api, repository, pull["number"])
+            for pull in pulls_merged_as(api, repository, number_or_sha)
+        ]
+        if not commit_lists and len(parents) > 1:
+            parent_shas = [parent["sha"] for parent in parents]
+            commit_lists = [commits_of_merge(api, repository, number_or_sha, parent_shas)]
+    if None in commit_lists:
+        return False
+    authors = {author for commits in commit_lists for author in authors_of_commits(commits)}
+    return bool(authors) and not authors & {user_id, None}
 
 
 def user_id_of(api, login):
@@ -480,7 +565,7 @@ def read_artifact(api, ref, user_id, repository_facts, default_tips, optional=Fa
     else:
         facts, details = (
             commit_facts(api, answer, repository, number_or_sha, repository_facts, default_tips),
-            {},
+            {"parents": answer.get("parents")},
         )
     author = author_id(answer, kind) if kind == "#" else change_author_id(api, answer, ref, user_id)
     return {"own": author == user_id, "author_id": author, **facts}, details
@@ -702,6 +787,17 @@ def collect(api, config, previous=None):
         possible_links_in_read_repositories,
         read_once,
     )
+    if config.get("skip_if_all_commits_by_others"):
+        changes_by_others = {
+            ref
+            for ref in sorted({credit["ref"] for credit in credits.values()})
+            if has_only_commits_by_others(api, ref, read_once(ref)[1].get("parents"), user_id)
+        }
+        credits = {
+            issue: credit
+            for issue, credit in credits.items()
+            if credit["ref"] not in changes_by_others
+        }
     issues_with_typed_title = {
         entry_subject(entry) for entry in config["entries"] if has_typed_title(entry)
     }
