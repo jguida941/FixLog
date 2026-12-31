@@ -121,6 +121,7 @@ This one is from the [example page](examples/gvanrossum-mypy/README.md):
 <picture><source media="(prefers-color-scheme: dark)" srcset="examples/gvanrossum-mypy/data/fixes-over-time-dark.svg"><img src="examples/gvanrossum-mypy/data/fixes-over-time-light.svg" width="400" alt="28 fixes by year: 20 in 2016, 4 in 2017, 3 in 2018, 1 in 2019 and none from 2020 to 2026."></picture>
 
 - **What they count:** the fixes that your list shows, so [`months`](#more-about-months) shortens the charts too. Each one counts in the month of its date in the list.
+- **Monthly activity:** the small table at the end of your README is left out, because the first picture shows the same fixes.
 - **`theme`** picks the colors. Every theme has light and dark ones, and GitHub shows the ones that fit the reader's own setting. Without `charts: true`, a theme or a color does nothing.
 - **The files:** Fixlog keeps the pictures in your log's `data` folder and updates them together with the README. It removes them when you turn the charts off.
 
