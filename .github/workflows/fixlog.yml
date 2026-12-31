@@ -25,7 +25,7 @@ on:
         description: "true leaves out a fix that Fixlog found if other accounts wrote every commit in it. Default: false."
         type: string
       layout:
-        description: "How the README shows the fixes: table, list for three short lines each, or cards for a picture each. Default: table."
+        description: "How the README shows the fixes: table, list for three short lines each, or cards with buttons. Default: table."
         type: string
       charts:
         description: "Show your fixes over time and by project in pictures: true or false. Default: false."
@@ -34,7 +34,7 @@ on:
         description: "The colors of the charts and cards: github or tokyo-night. Default: github."
         type: string
       color:
-        description: "The bars and the names on the cards in a color of your own: a word such as purple or a code such as #8250df in quotes. Two with a comma between them are for light and dark. Default: the theme's."
+        description: "The bars, and the names and buttons on the cards, in a color of your own: a word such as purple or a code such as #8250df in quotes. Two with a comma between them are for light and dark. Default: the theme's."
         type: string
       text_color:
         description: "Titles, names and numbers in the charts and cards. Colors as for color. Default: the theme's."
@@ -46,7 +46,7 @@ on:
         description: "The frame and the lines in the charts and cards. Colors as for color. Default: the theme's."
         type: string
       background_color:
-        description: "The background of the charts and cards. Colors as for color. Default: the theme's."
+        description: "The background of the charts. Colors as for color. Default: the theme's."
         type: string
 
 permissions:

@@ -1,4 +1,4 @@
-"""The colors of the charts and the cards. The accent colors the bars of a chart and the project of a card.
+"""The colors of the charts and the cards. The accent colors the bars of a chart, and the project and buttons of a card.
 
 A log can change single colors with the settings in COLOR_SETTINGS. To add a theme, copy one of these under a new name
 and change its colors. Its name is then a value of the setting "theme", and the tests check that its text and accent
@@ -52,6 +52,9 @@ THEMES = {
         ),
     },
 }
+
+# A card stands in a box that GitHub draws, and these are the backgrounds of that box.
+CARD_BACKGROUNDS = {"light": "#f6f8fa", "dark": "#151b23"}
 
 # Each setting for a color, and the color of the theme that it replaces. A message proposes the first one that helps,
 # so the background stands last: whoever chose one wants to keep it.
@@ -110,6 +113,30 @@ def hidden_part(colors):
         if contrast(getattr(colors, part), colors.background) < least:
             return part
     return None
+
+
+def card_colors(colors):
+    """The colors of the cards in light and in dark, made from those of the charts.
+
+    GitHub's box takes the place of the background. A text that can't be read on it has its color from the theme
+    "github", and an accent that is too pale for text has the color of the text.
+    """
+    on_cards = {}
+    for mode, background in CARD_BACKGROUNDS.items():
+        chosen, github = colors[mode], THEMES["github"][mode]
+        text = readable(chosen.text, github.text, background)
+        on_cards[mode] = Colors(
+            background=background,
+            border=chosen.border,
+            text=text,
+            secondary_text=readable(chosen.secondary_text, github.secondary_text, background),
+            accent=readable(chosen.accent, text, background),
+        )
+    return on_cards
+
+
+def readable(color, otherwise, background):
+    return color if contrast(color, background) >= LEAST_CONTRASTS["text"] else otherwise
 
 
 def setting_that_shows_all(colors, theme):

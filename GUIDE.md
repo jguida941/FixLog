@@ -51,10 +51,10 @@ You don't need any of them. With all of them, except for [four more colors](#col
 | `months` | How many calendar months the README lists, such as `12`. The current month counts as one. | All of them |
 | `issue_titles` | `true` to show the title that an issue has on GitHub, for each fix that Fixlog found by itself. A title you typed stays. | `Public issue #42` and the like |
 | `skip_if_all_commits_by_others` | `true` to leave out a fix if other accounts wrote every commit in your pull request, such as a coding agent with a GitHub account of its own. This goes for the fixes that Fixlog found by itself. | It counts for you, because you opened the pull request |
-| `layout` | `list` to give each fix three short lines instead of a table row: its project and date, its title, and its links. `cards` to give each fix a picture of its own that opens the bug. See [More about `layout`](#more-about-layout). | `table` |
+| `layout` | `list` to give each fix three short lines instead of a table row: its project and date, its title, and its links. `cards` to give each fix a card that opens the bug, with buttons that open its changes and tests. See [More about `layout`](#more-about-layout). | `table` |
 | `charts` | `true` to show your fixes over time and by project in pictures above the list | No pictures |
 | `theme` | The colors of the charts and the cards: `github` or `tokyo-night` | `github` |
-| `color` | Your own color for the bars in the charts and the project names on the cards, by name such as `purple`, or by code and in quotes such as `"#8250df"`. See [Colors of your own](#colors-of-your-own). | The theme's color |
+| `color` | Your own color for the bars in the charts and the project names and buttons on the cards, by name such as `purple`, or by code and in quotes such as `"#8250df"`. See [Colors of your own](#colors-of-your-own). | The theme's color |
 | `since` | The first day to look for fixes, such as `2026-01-31` | No limit |
 | `user` | The GitHub login of the person whose fixes are listed | The account that owns the log |
 
@@ -107,19 +107,20 @@ This is the same fix in all three looks.
 
 [This example](examples/gvanrossum-mypy/README.md) is a whole page with `layout: list`.
 
-**`layout: cards`** gives it a picture of its own, and a click on the picture opens the bug:
+**`layout: cards`** gives it a card. The card opens the bug, and its buttons open the change and the test:
 
-<a href="https://github.com/jguida941/dijkstra-dashboard/issues/6"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/card/card-jguida941.dijkstra-dashboard.issue-6-dark.svg"><img src="examples/card/card-jguida941.dijkstra-dashboard.issue-6-light.svg" width="408" alt="dijkstra-dashboard, Dec 16, 2026: A* could select a more expensive route at small coordinate scales (PR #16 · Test linked)"></picture></a>
+<kbd><a href="https://github.com/jguida941/dijkstra-dashboard/issues/6"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/card/card-jguida941.dijkstra-dashboard.issue-6-dark.svg"><img src="examples/card/card-jguida941.dijkstra-dashboard.issue-6-light.svg" width="390" align="top" alt="dijkstra-dashboard, Dec 16, 2026: A* could select a more expensive route at small coordinate scales"></picture></a><br><a href="https://github.com/jguida941/dijkstra-dashboard/pull/16"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/card/card-button-pr-16-1-of-2-dark.svg"><img src="examples/card/card-button-pr-16-1-of-2-light.svg" width="50%" align="top" alt="PR #16"></picture></a><a href="https://github.com/jguida941/dijkstra-dashboard/blob/c9d1b4b1716781076e5abb51271a5fe4b579dd98/tests/core/test_astar_order.py#L27-L44"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/card/card-button-test-2-of-2-dark.svg"><img src="examples/card/card-button-test-2-of-2-light.svg" width="50%" align="top" alt="Test"></picture></a></kbd>&#8288;<a href="https://github.com/jguida941/dijkstra-dashboard/issues/6" aria-hidden="true" tabindex="-1"><picture><source media="(max-width: 440px)" srcset="examples/card/card-gap.svg" width="0" height="140"><img src="examples/card/card-gap.svg" width="8" height="140" align="absmiddle" alt=""></picture></a>
 
 If a bug has no finished fix yet, all three show a [label](HOW-IT-WORKS.md#what-each-label-means) such as `Proposed` or `Reverted` in place of the fix.
 
 More about the cards:
 
-- **The other links:** a picture can hold only one link. The links to the changes and the tests are below the cards, under **Show source links and notes**.
-- **`Test linked`** means that somebody [linked a test](#link-a-test-or-a-commit) to the fix. Fixlog doesn't run it.
+- **The buttons:** one for each change that counts as the fix, and one for each test. More than three take another row.
+- **`Test`** means that somebody [linked a test](#link-a-test-or-a-commit) to the fix. Fixlog doesn't run it.
+- **Side by side:** two cards fit next to each other on a wide screen, and one on a phone.
 - **Long titles** end with `…` if they don't fit on two lines. The notes below the cards have the whole title.
 - **With or without charts:** `layout` and [`charts`](#more-about-charts) don't depend on each other. You can show the cards, the charts, both or neither.
-- **The files:** Fixlog keeps two pictures for each listed fix in your log's `data` folder, one for light and one for dark mode. It removes them when the fix leaves the list, or all of them when you choose another layout. If you have hundreds of fixes, [`months`](#more-about-months) keeps the README short.
+- **The files:** Fixlog keeps the pictures of the cards and buttons in your log's `data` folder, one for light and one for dark mode. It removes those that no listed fix needs any more, or all of them when you choose another layout. If you have hundreds of fixes, [`months`](#more-about-months) keeps the README short.
 
 ### More about `charts`
 
@@ -139,7 +140,7 @@ This one is from the [example page](examples/gvanrossum-mypy/README.md):
 
 ### Colors of your own
 
-To change the color of the bars, and of the project names on the [cards](#more-about-layout), add one line. This is how it looks with the charts:
+To change the color of the bars, and of the project names and buttons on the [cards](#more-about-layout), add one line. This is how it looks with the charts:
 
 ```yaml
     with:
@@ -157,8 +158,8 @@ You can change the other colors in the same way. What you leave out keeps the co
 |---|---|
 | `text_color` | The titles, the numbers and the names of projects in the charts |
 | `secondary_text_color` | The small text, such as the months and the dates |
-| `border_color` | The frame and the line under the bars |
-| `background_color` | The background |
+| `border_color` | The frame of the charts, the line under the bars, and the lines at the buttons of a card |
+| `background_color` | The background of the charts. The cards stand in a box that GitHub draws in its own colors. |
 
 If a color can hardly be seen on its background, the run stops, your README stays as it was, and the message names a value that works.
 
@@ -207,7 +208,7 @@ Your log updates without this. You need the command to link a test and to look t
 ```sh
 python3 -m venv "$HOME/.venvs/fixlog"
 . "$HOME/.venvs/fixlog/bin/activate"
-python -m pip install --force-reinstall 'git+https://github.com/jguida941/fixlog.git@c79e2c34d86583d95c8673737354e8536bb21979'
+python -m pip install --force-reinstall 'git+https://github.com/jguida941/fixlog.git@c23ca2670d5742f45844d976576db08634dba660'
 ```
 
 This is the version that the workflow in the [README](README.md#start-your-own-log) names. Update both together: change the version in the workflow, and run the last line again with the new version. Without `--force-reinstall`, `pip` can keep the old one.
@@ -447,7 +448,7 @@ jobs:
     concurrency: fixlog-public-history
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - uses: jguida941/fixlog@c79e2c34d86583d95c8673737354e8536bb21979
+      - uses: jguida941/fixlog@c23ca2670d5742f45844d976576db08634dba660
         with:
           commit: true
 ```

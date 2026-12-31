@@ -35,7 +35,7 @@ class Chart(NamedTuple):
     shapes: list
     height: int = HEIGHT
 
-    width = WIDTH
+    shown_width = WIDTH
 
     def svg(self, colors):
         return svg_file(
