@@ -45,7 +45,7 @@ The comment starts with this sentence, word for word, with your own branch, comm
 Here `trunk` is the branch that the pull request was merged into, and the first link leads to the merge commit. All of this has to be true too:
 
 - The pull request says `Fixes #42`, or it has a line that starts with `Refs #42`.
-- The comment is your newest one on the issue at the moment it is closed.
+- The comment is your newest one on the issue at the moment it is closed. Editing a newer one after that changes nothing.
 - You closed the issue as completed. Someone else can have reported it.
 - The issue has one of your bug labels, or no label at all.
 - You opened the pull request. It was merged, the default branch has its merge commit now, and the repository isn't a fork.
