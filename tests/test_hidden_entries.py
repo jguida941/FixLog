@@ -152,6 +152,30 @@ class HiddenEntries(unittest.TestCase):
             self.cli("sync")
             self.assertEqual(self.credited_changes(), {ISSUE: self.fix, LAMP_ISSUE: merge_commit})
 
+    def test_a_newer_fix_stays_without_a_token_if_an_older_one_is_shown_again(self):
+        """Only GitHub's answer to a request with a token named the newer pull request as what closed the issue."""
+        first_pull, second_pull = "octo/compass!8", "octo/compass!9"
+        self.github.add_issue("octo/compass", 7, by="friend")
+        self.github.merge_pull("octo/compass", 8, by="octo", body="Fixes #7", message="First try")
+        self.cli("sync")
+        self.assertEqual(self.credited_changes()["octo/compass#7"], first_pull)
+        self.hide(first_pull)
+        self.github.reopen_issue("octo/compass", 7, by="friend", at="2026-01-11T12:00:00Z")
+        self.github.merge_pull(
+            "octo/compass",
+            9,
+            by="octo",
+            body="Fixes #7",
+            message="Second try",
+            at="2026-01-12T12:00:00Z",
+        )
+        self.cli("sync")
+        self.assertEqual(self.credited_changes()["octo/compass#7"], second_pull)
+        self.github.token = None
+        self.show_again(first_pull)
+        self.cli("sync")
+        self.assertEqual(self.credited_changes().get("octo/compass#7"), second_pull)
+
     def test_nothing_is_saved_again_after_a_merge_commit_took_over(self):
         with patch("fixlog.cli.utc_today", return_value="2026-03-02"):
             self.cli("sync")
@@ -223,6 +247,42 @@ class HiddenEntries(unittest.TestCase):
                     self.cli("sync")
                     self.assertEqual(self.outputs(), before)
 
+    def test_an_outage_does_not_pass_for_a_repository_that_turned_private(self):
+        self.cli("sync")
+        self.hide(ISSUE)
+        self.change_settings(since="2026-02-01")  # Only the records still know the hidden fix.
+        self.cli("sync")
+        before, answer = self.outputs(), self.github.get
+
+        def get(path):
+            if path == "/repos/octo/compass":
+                raise Problem("GitHub is unavailable.")
+            return answer(path)
+
+        with patch.object(self.github, "get", get):
+            self.assertIn("GitHub is unavailable.", self.cli("sync", rc=2))
+        self.assertEqual(self.outputs(), before)
+
+    def test_a_hidden_fix_stays_if_only_another_repository_turns_private(self):
+        self.cli("sync")
+        credited = self.credited_changes()[LAMP_ISSUE]
+        self.hide(ISSUE, LAMP_ISSUE)
+        self.github.set_public("octo/compass", False)
+        self.cli("sync")
+        self.assertEqual(set(self.records().get("hidden_credits", ())), {LAMP_ISSUE})
+        self.show_again(LAMP_ISSUE)
+        self.cli("sync")
+        self.assertEqual(self.credited_changes(), {LAMP_ISSUE: credited})
+
+    def test_an_issue_that_was_never_in_the_log_can_be_hidden(self):
+        for when in ("before the first sync", "after it"):
+            with self.subTest(when):
+                self.hide("octo/unrelated#1")
+                self.assertEqual(set(self.credited_changes()), {ISSUE, LAMP_ISSUE})
+                self.assertEqual(set(self.records()["repos"]), {"octo/compass", "octo/lamp"})
+                self.show_again("octo/unrelated#1")
+                self.cli("sync")
+
     def test_the_records_remember_the_repository_of_a_hidden_entry_with_a_typed_title(self):
         self.cli("add", ISSUE, "--title", TITLE)
         self.cli("sync")
@@ -274,6 +334,7 @@ class HiddenEntries(unittest.TestCase):
             {ISSUE: credit},
             {ISSUE: [None]},
             {ISSUE: [credit, credit]},
+            {ISSUE: [credit, {**credit, "ref": "octo/compass!5", "revision": "main"}]},
             {ISSUE: [{**credit, "ref": "octo/lamp!6"}]},
             {ISSUE: [{**credit, "ref": ISSUE}]},
             {ISSUE: [{**credit, "event_id": "1"}]},

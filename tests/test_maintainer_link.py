@@ -170,6 +170,25 @@ class MaintainerLinks(unittest.TestCase):
             with patch.object(self.api, "graphql", create=True, return_value={"node": None}):
                 self.cli("sync", rc=2)
 
+    def test_a_pull_request_that_only_the_comment_named_stops_counting_with_the_comment(self):
+        """Its text doesn't say that it closes the issue, so GitHub's own record of the closing doesn't count it."""
+        self.api.issues[4]["labels"] = [{"name": "bug"}]
+        self.api.events[-1]["node_id"] = "CE_88"
+        issue = {"url": f"{BASE}/issues/4"}
+        closer = {"__typename": "PullRequest", "url": f"{BASE}/pull/9"}
+        answer = {"node": {"closable": issue, "closer": closer}}
+        for has_token in (True, False):
+            with (
+                self.subTest(has_token=has_token),
+                patch.object(self.api, "has_token", return_value=has_token),
+                patch.object(self.api, "graphql", create=True, return_value=answer),
+            ):
+                self.api.events[2] = self.api.receipt()
+                self.assert_report(self.observe())
+                self.api.events[2]["body"] = "Thanks for the report."
+                self.assertNotIn("FIXLOG_GITHUB_TOKEN", self.cli("sync"))
+                self.assert_only_suggestion(json.loads(self.outputs()[0]))
+
     def test_an_issue_with_a_label_of_any_spelling_is_not_unlabeled(self):
         # The emoji holds an invisible joining character, which Fixlog refuses in text that a user types.
         # GitHub's API description allows a label to be its name alone.
