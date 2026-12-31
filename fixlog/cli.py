@@ -204,6 +204,7 @@ class Log:
         """Write the README of a snapshot, and the snapshot itself if it isn't the saved one."""
         readme = self.readme_of(snapshot)
         self.need_unchanged_files()
+        self.need_generated_readme()
         if snapshot is not self.records:
             replace_file(self.root / RECORDS, json_bytes(snapshot))
         replace_file(self.root / README, readme)
@@ -325,7 +326,6 @@ def check(log, args):
 
 def build(log, args):
     with writer_lock(log.root):
-        log.need_generated_readme()
         log.save(log.saved_snapshot())
     print("Built README from saved observations.")
 

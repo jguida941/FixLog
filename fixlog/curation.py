@@ -97,19 +97,24 @@ def config_after_add(config, args, snapshot):
     return validated_config(config)
 
 
-def link_tests(entry, test_paths, requested_changes, facts_by_credited_change):
+def link_tests(entry, test_paths, requested_relations, facts_by_credited_change):
     """Add test paths to an entry, at the revision of the one credited change that they belong to."""
-    eligible_changes = [
-        change
-        for change in facts_by_credited_change
-        if len(facts_by_credited_change) == 1 or change in requested_changes
-    ]
+
+    def requested_as(relation):
+        return [
+            change for change, requested in requested_relations.items() if requested == relation
+        ]
+
+    # A reference is no fix, so naming one says nothing about the test.
+    tested_changes = (
+        requested_as("full") or requested_as("partial") or list(facts_by_credited_change)
+    )
     need(
-        len(eligible_changes) == 1,
+        len(tested_changes) == 1 and tested_changes[0] in facts_by_credited_change,
         "Name the one credited change this test belongs to in the same command, "
         "such as --full owner/repo!7 --test PATH. If none is credited yet, sync first.",
     )
-    (change,) = eligible_changes
+    (change,) = tested_changes
     test_source = {"change": change, "revision": facts_by_credited_change[change]["sha"]}
     existing_test_source = entry.get("test_source", test_source)
     change_already_tested = existing_test_source["change"]

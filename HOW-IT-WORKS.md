@@ -45,7 +45,7 @@ The comment starts with this sentence, word for word, with your own branch, comm
 Here `trunk` is the branch that the pull request was merged into, and the first link leads to the merge commit. All of this has to be true too:
 
 - The pull request says `Fixes #42`, or it has a line that starts with `Refs #42`.
-- The comment is your newest one on the issue at the moment it is closed.
+- The comment is your newest one on the issue at the moment it is closed. Editing a newer one after that changes nothing.
 - You closed the issue as completed. Someone else can have reported it.
 - The issue has one of your bug labels, or no label at all.
 - You opened the pull request. It was merged, the default branch has its merge commit now, and the repository isn't a fork.
@@ -180,7 +180,7 @@ It changes the files on your computer and pushes nothing. Then it lists the entr
 
 ### `fixlog review`
 
-It prints a ready-made [`add`](GUIDE.md#add-a-fix) command for each possible fix, and for each entry that still needs a title. A possible fix isn't a confirmed one.
+It prints a ready-made [`add`](GUIDE.md#add-a-fix) command for each possible fix, and for each entry that still needs a title. A possible fix isn't a confirmed one. It stays on the list until you link or hide it, or until the issue has a full or partial fix. A reference to another change doesn't remove it.
 
 With `--all`, it also lists your public issues, pull requests and commits that are in no entry and not hidden. With `your-login/*`, [some of them are missing](#all-repositories-of-an-account). An ID stays on that list once it was found, so the list doesn't say that a change is still on a default branch.
 

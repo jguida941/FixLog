@@ -359,6 +359,38 @@ class MaintainerLinks(unittest.TestCase):
         self.api.pulls[9]["title"] = "Partly fixes #4"
         self.assert_only_suggestion(self.observe())
 
+    def test_a_pull_request_that_calls_its_fix_partial_doesnt_count_however_it_names_the_issue(
+        self,
+    ):
+        link = f"https://github.com/{REPO}/issues/4"
+        for text, is_partial in (
+            ("Partly fixes #4.", True),
+            (f"Partly fixes {REPO}#4.", True),
+            (f"Partly fixes {REPO.upper()}#4.", True),
+            (f"Partly fixes {link}.", True),
+            (f"Partly fixes {link}#issuecomment-95", True),
+            (f"Partially  resolves:  {link}", True),
+            (f"This partly closed {REPO}#4", True),
+            (f"Partial  coverage  of  {REPO}#4", True),
+            (f"Partial fix for {link}", True),
+            (f"Partly fixes #44, {REPO}#44 and {link}4", False),
+            (f"Partly fixes #44. Partly fixes {REPO}#44. Partly fixes {link}4", False),
+            ("Partly fixes friend/project#4", False),
+            ("Partly fixes https://github.com/friend/project/issues/4", False),
+            (f"Partly fixes friend/{REPO}#4", False),
+            (f"It fixes a part of the docs. {REPO}#4", False),
+        ):
+            for field in ("title", "body"):
+                original = dict(self.api.pulls[9], body="Refs #4.")
+                with self.subTest(text=text, field=field):
+                    self.api.pulls[9] = {**original, field: f"{text}\n\nRefs #4."}
+                    snapshot = self.observe()
+                    if is_partial:
+                        self.assert_only_suggestion(snapshot)
+                    else:
+                        self.assert_report(snapshot)
+                self.api.pulls[9] = original
+
     def test_current_receipt_edit_allowed_but_not_created_retroactively(self):
         self.api.events[2].update(created_at="2026-01-01T12:04:00Z", updated_at=CLOCK + "09Z")
         self.assert_report(self.observe())
@@ -378,6 +410,53 @@ class MaintainerLinks(unittest.TestCase):
             CLOCK + "10Z"
         )  # Lagged issue still claims the older closure.
         self.assert_only_suggestion(self.observe())
+
+    def test_after_a_reopening_only_a_comment_written_since_counts(self):
+        reopen = self.api.event(key=89, sha=None, when=CLOCK + "15Z", kind="reopened")
+        closed = self.api.event(key=88, sha=None, when=CLOCK + "25Z")
+        closed["actor"] = self.api.owner
+        self.api.events[-1]["id"] = 87
+        self.api.events.extend([reopen, closed])
+        self.api.issues[4]["closed_at"] = CLOCK + "25Z"
+        self.assert_only_suggestion(self.observe())
+        report = self.api.events[2]
+        for second in ("15Z", "20Z", "25Z", "30Z"):
+            with self.subTest(earlier_report_edited_at=second):
+                report["updated_at"] = CLOCK + second
+                self.assert_only_suggestion(self.observe())
+        report["updated_at"] = CLOCK + "08Z"
+        new_report = self.api.receipt(key=96)
+        self.api.events.append(new_report)
+        for second, counts in (("15Z", False), ("16Z", True), ("25Z", True), ("26Z", False)):
+            with self.subTest(new_report_written_at=second):
+                new_report.update(created_at=CLOCK + second, updated_at=CLOCK + second)
+                if counts:
+                    self.assert_report(self.observe(), expected=96)
+                else:
+                    self.assert_only_suggestion(self.observe())
+        new_report.update(created_at=CLOCK + "20Z", updated_at=CLOCK + "20Z")
+        report.update(body="It still fails for me.", updated_at=CLOCK + "22Z")
+        self.assert_only_suggestion(self.observe())
+
+    def test_an_edit_after_the_close_hides_no_comment_that_was_there(self):
+        self.assert_report(self.observe())
+        note = self.api.receipt(key=96)
+        self.api.events.append(note)
+        for body in ("Still fails", "Thanks", self.api.events[2]["body"]):
+            note.update(body=body, created_at=CLOCK + "09Z")
+            for second in ("08Z", "09Z", "12Z"):  # An edit from before the comment makes no sense.
+                with self.subTest(body=body, updated_at=second):
+                    note["updated_at"] = CLOCK + second
+                    if body == self.api.events[2]["body"] and second == "09Z":
+                        self.assert_report(self.observe(), expected=96)
+                    else:
+                        self.assert_only_suggestion(self.observe())
+        for created_at in ("07Z", "11Z"):
+            with self.subTest(created_at=created_at):
+                note.update(
+                    body="Still fails", created_at=CLOCK + created_at, updated_at=CLOCK + "12Z"
+                )
+                self.assert_report(self.observe())
 
     def test_repeated_receipts_for_one_pair_collapse_but_distinct_pairs_do_not(self):
         repeated = self.api.receipt(key=96)

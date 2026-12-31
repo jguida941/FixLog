@@ -286,7 +286,7 @@ Look at the new README, then commit and push `fixlog.json`.
 - **More than one test:** repeat `--test`.
 - **Quotes:** put them around a path with spaces, brackets or `#`.
 - **A fix that FixLog found by itself:** works the same. You need no title, no commit ID and no `--full`.
-- **Two fixes for one bug:** name the one that the test belongs to in the same command, such as `--full 'example/project!43' --test 'tests/test_conversion.py'`. An entry can link tests for one change.
+- **Two fixes for one bug:** name the one that the test belongs to in the same command, such as `--full 'example/project!43' --test 'tests/test_conversion.py'`. An entry can link tests for one change. If the one you name doesn't count, FixLog stops and changes nothing.
 
 The link leads to the test file as it was in your fix. It shows where the test is, not that it passed: FixLog doesn't run it. It checks how the path is written and that the lines start at 1 and are in order, but not that the file or those lines exist. `#L20-L29` includes both lines.
 

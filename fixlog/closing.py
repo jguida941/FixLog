@@ -19,23 +19,26 @@ from .model import (
     utc_moment,
 )
 
-CLOSING_WORDS = re.compile(
-    rf"\b(?P<partial>(?:partially|partly)\s+)?"
-    rf"(?:fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed))\b:?\s+"
+CLOSING_WORD_PATTERN = r"(?:fix(?:es|ed)?|clos(?:e|es|ed)|resolv(?:e|es|ed))"
+ISSUE_NUMBER_PATTERN = r"[1-9][0-9]*"
+ISSUE_LINK_PATTERN = (
     rf"(?a:https://github\.com/(?P<linked_repository>{REPOSITORY_PATTERN})/issues/|(?P<repository>{REPOSITORY_PATTERN})?#)"
-    rf"(?P<number>[1-9][0-9]*)(?![\w/-])",
+    rf"(?P<number>{ISSUE_NUMBER_PATTERN})"
+)
+CLOSING_WORDS = re.compile(
+    rf"\b(?P<partial>(?:partially|partly)\s+)?{CLOSING_WORD_PATTERN}\b:?\s+"
+    rf"{ISSUE_LINK_PATTERN}(?![\w/-])",
     re.IGNORECASE,
 )
-
-ISSUE_NUMBER_PATTERN = r"[1-9][0-9]*"
 REFS_LINE = re.compile(
     rf"(?im)^refs?\s+(#{ISSUE_NUMBER_PATTERN}(?:(?:,\s*(?:and\s+)?|\s+and\s+)#{ISSUE_NUMBER_PATTERN})*)(?=[.;\s]|$)"
 )
 PARTIAL_LINK = re.compile(
-    rf"\b(?:partial (?:coverage of|fix for)|(?:partially|partly) (?:fix(?:es|ed)?|closes?|resolves?))"
-    rf"\s+#{ISSUE_NUMBER_PATTERN}\b",
+    rf"\b(?:partial\s+(?:coverage\s+of|fix\s+for)|(?:partially|partly)\s+{CLOSING_WORD_PATTERN})\b:?\s+"
+    rf"{ISSUE_LINK_PATTERN}\b",
     re.IGNORECASE,
 )
+PULL_URL = re.compile(r"https://github\.com/[^/\s]+/[^/\s]+/pull/[1-9][0-9]*")
 PARTIAL_REPORT = re.compile(
     r"\b(?:partial (?:fix|coverage|verification)|(?:partly|partially) (?:fixed|resolved|verified)|"
     r"not (?:fully )?(?:fixed|resolved)|pending verification|still fails)\b",
@@ -129,14 +132,20 @@ def issues_in_refs_lines(repository, text):
     }
 
 
+def linked_issue(match, repository):
+    """The issue that a matched link names; a bare "#3" is one of the repository that the text is from."""
+    named_repository = match["linked_repository"] or match["repository"] or repository
+    return f"{named_repository.lower()}#{match['number']}"
+
+
 def issues_after_closing_words(repository, text):
     """The issues in phrases such as "Fixes #3". Fewer forms count than on GitHub, and "partly fixes" doesn't."""
-    issues = set()
-    for match in CLOSING_WORDS.finditer(searchable_text(text)):
-        named_repository = match["linked_repository"] or match["repository"] or repository
-        if not match["partial"] and named_repository.lower() == repository:
-            issues.add(f"{repository}#{match['number']}")
-    return issues
+    issues = {
+        linked_issue(match, repository)
+        for match in CLOSING_WORDS.finditer(searchable_text(text))
+        if not match["partial"]
+    }
+    return {issue for issue in issues if issue.startswith(repository + "#")}
 
 
 def mentioned_issues(ref, text):
@@ -248,7 +257,8 @@ def read_closing_pull_url(api, issue, closing_event):
         return None
     is_pull = closer["__typename"] == "PullRequest"
     need(
-        closer["__typename"] and (not is_pull or has_type(closer, {"url": str}) and closer["url"]),
+        closer["__typename"]
+        and (not is_pull or has_type(closer, {"url": str}) and PULL_URL.fullmatch(closer["url"])),
         "Malformed record of an issue's closing; history was not replaced.",
     )
     return closer["url"].lower() if is_pull else None
@@ -308,7 +318,11 @@ def is_mention_from_pull(event, pull, repository_id):
 
 
 def user_comments_before_close(issue, timeline, closed_at, user_id):
-    """The user's own comments since the last change before the latest close, each with the time of its last edit."""
+    """The user's own comments that were there at the latest close, each with the time of its last known edit.
+
+    A comment from before a reopening, or edited after the close, has no text: it can't report the fix, but it can still
+    be newer than a comment that does.
+    """
     (closing_event_time, _), earlier_change_times, other_events = timeline
     repository, _, number = ref_parts(issue)
     issue_url = f"https://api.github.com/repos/{repository}/issues/{number}"
@@ -330,10 +344,17 @@ def user_comments_before_close(issue, timeline, closed_at, user_id):
         created_at, updated_at = (
             utc_moment(event.get(field)) for field in ("created_at", "updated_at")
         )
-        if created_at <= updated_at <= min(closing_event_time, closed_at) and not any(
-            time >= updated_at for time in earlier_change_times
-        ):
-            comments.append((updated_at, event))
+        last_moment = min(closing_event_time, closed_at)
+        if created_at > last_moment:
+            continue
+        text_is_known = created_at <= updated_at <= last_moment
+        can_report = text_is_known and all(time < created_at for time in earlier_change_times)
+        comments.append(
+            (
+                updated_at if text_is_known else created_at,
+                event if can_report else {**event, "body": None},
+            )
+        )
     return comments
 
 
@@ -341,10 +362,10 @@ def comments_reporting_pull(issue, pull, pull_facts, pull_details, events, comme
     """The time and ID of each comment that reports this pull request's merge as the fix of the issue."""
     if not pull_facts["own"] or pull_facts["state"] != "merged-default":
         return []
-    repository, _, number = ref_parts(issue)
+    repository, _, _ = ref_parts(issue)
     merge_sha = pull_facts["sha"]
     if any(
-        match.group().lower().endswith(f"#{number}")
+        linked_issue(match, repository) == issue
         for text in pull_details["title_and_text"]
         for match in PARTIAL_LINK.finditer(searchable_text(text))
     ):
