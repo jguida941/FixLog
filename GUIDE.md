@@ -37,6 +37,8 @@ You don't need any of them. With all of them, the end of the file looks like thi
       issue_titles: true
       skip_if_all_commits_by_others: true
       layout: list
+      charts: true
+      theme: github
       since: 2026-01-31
       user: your-login
 ```
@@ -49,6 +51,8 @@ You don't need any of them. With all of them, the end of the file looks like thi
 | `issue_titles` | `true` to show the title that an issue has on GitHub, for each fix that Fixlog found by itself. A title you typed stays. | `Public issue #42` and the like |
 | `skip_if_all_commits_by_others` | `true` to leave out a fix if other accounts wrote every commit in your pull request, such as a coding agent with a GitHub account of its own. This goes for the fixes that Fixlog found by itself. | It counts for you, because you opened the pull request |
 | `layout` | `list` to give each fix three short lines instead of a table row: its project and date, its title, and its links | `table` |
+| `charts` | `true` to show your fixes over time and by project in pictures above the list | No pictures |
+| `theme` | The colors of the charts: `github` or `tokyo-night` | `github` |
 | `since` | The first day to look for fixes, such as `2026-01-31` | No limit |
 | `user` | The GitHub login of the person whose fixes are listed | The account that owns the log |
 
@@ -103,6 +107,23 @@ This is the same fix in both looks.
 
 If a bug has no finished fix yet, both show a [label](HOW-IT-WORKS.md#what-each-label-means) such as `Proposed` or `Reverted` in place of the fix.
 
+### More about `charts`
+
+With `charts: true`, your README shows two pictures between its first lines and the list:
+
+- **Fixes over time:** a column for each month, up to the month of the [last saved check](HOW-IT-WORKS.md#fixlog-sync). If that would be more than 60 months, there is a column for each year instead.
+- **Fixes by project:** your five projects with the most fixes, and one line for all the others. With only one project, this picture is left out.
+
+This one is from the [example page](examples/gvanrossum-mypy/README.md):
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="examples/gvanrossum-mypy/data/fixes-over-time-dark.svg"><img src="examples/gvanrossum-mypy/data/fixes-over-time-light.svg" width="400" alt="28 fixes by year: 20 in 2016, 4 in 2017, 3 in 2018, 1 in 2019 and none from 2020 to 2026."></picture>
+
+- **What they count:** the fixes that your list shows, so [`months`](#more-about-months) shortens the charts too. Each one counts in the month of its date in the list.
+- **`theme`** picks the colors. Every theme has light and dark ones, and GitHub shows the ones that fit the reader's own setting. Without `charts: true`, a theme does nothing.
+- **The files:** Fixlog keeps the pictures in your log's `data` folder and updates them together with the README. It removes them when you turn the charts off.
+
+**To add a theme,** fork Fixlog, copy a theme in [`fixlog/themes.py`](fixlog/themes.py) under a new name and change its colors. In your log, name your fork and your commit after `uses:`, and type the new name after `theme:`. If others may like it too, open a pull request.
+
 ### When your log updates
 
 - Every day at **8 PM New York time**
@@ -127,7 +148,7 @@ You can also put settings in the file `fixlog.json`, next to the [entries you ad
 
 - `bug_labels` is a list too: `"bug_labels": ["bug", "type: bug"]`
 - `months` is a number: `"months": 12`
-- `issue_titles` and `skip_if_all_commits_by_others` are `true` or `false`: `"issue_titles": true`
+- `issue_titles`, `skip_if_all_commits_by_others` and `charts` are `true` or `false`: `"issue_titles": true`
 - Write logins and repository names in lowercase.
 
 With the workflow file from the [README](README.md#start-your-own-log), you can leave out `user` and `repositories`, as in [this example](#edit-fixlogjson-by-hand).
@@ -145,7 +166,7 @@ Your log updates without this. You need the command to link a test and to look t
 ```sh
 python3 -m venv "$HOME/.venvs/fixlog"
 . "$HOME/.venvs/fixlog/bin/activate"
-python -m pip install --force-reinstall 'git+https://github.com/jguida941/fixlog.git@81eff339dcfda32d81e100a915799702521da448'
+python -m pip install --force-reinstall 'git+https://github.com/jguida941/fixlog.git@485a108cb42f0a49ea23c59657444ea43b22fe23'
 ```
 
 This is the version that the workflow in the [README](README.md#start-your-own-log) names. Update both together: change the version in the workflow, and run the last line again with the new version. Without `--force-reinstall`, `pip` can keep the old one.
@@ -172,7 +193,7 @@ The first command writes your settings to `fixlog.json`, and the second one writ
 1. [Install the command](#use-it-from-the-command-line) and run one of the commands below. They change only `fixlog.json`, and create it if there is none.
 2. Commit and push that file. Your log then runs, asks GitHub about the change and updates its README.
 
-**Without GitHub Actions, or if your log has a CI check of its own,** first run `fixlog sync` and `fixlog check`. Then commit `fixlog.json`, `README.md` and `data/records.json` together. A later update doesn't change the result of an earlier commit. This is also a way to look at the new README before you push.
+**Without GitHub Actions, or if your log has a CI check of its own,** first run `fixlog sync` and `fixlog check`. Then commit `fixlog.json`, `README.md` and the `data` folder together. A later update doesn't change the result of an earlier commit. This is also a way to look at the new README before you push.
 
 The examples use a made-up project, `example/project`. Yours has to be public and covered by your [`repositories`](#change-a-setting) setting, which these commands never change.
 
@@ -327,7 +348,7 @@ If all of this is true, someone probably closed the issue by hand. GitHub then d
 |---|---|
 | `is not defined in the referenced workflow` | Your log runs an older Fixlog without that setting. Copy the `uses:` line from the [README](README.md#start-your-own-log), which names a version with all settings. |
 | `is an organization` | Set [`user`](#change-a-setting) to the login of the person whose fixes you want. |
-| `Refusing to overwrite an existing, non-generated README` | Your log has a README that Fixlog didn't write. Move or delete it. If you just went back to an older version, see [After going back to an older version](#after-going-back-to-an-older-version). |
+| `Refusing to overwrite an existing, non-generated` | Your log has a README, or a picture with the name of a chart, that Fixlog didn't write. The message names it. Move or delete it. If you just went back to an older version, see [After going back to an older version](#after-going-back-to-an-older-version). |
 | `This workflow may not write to the repository` | Give the workflow file `permissions:` with `contents: write`, as in the [README](README.md#start-your-own-log). In a job of your own, `actions/checkout` also has to keep its credentials, so don't set `persist-credentials: false` there. |
 | `in the "repositories" setting` | An entry or an `exclude` line in your `fixlog.json` names a project that your settings don't cover. Add the project to [`repositories`](#change-a-setting), or take that line out. |
 | `fixlog.json has changes that aren't committed` | A step before Fixlog changed that file. Let the step [commit and push it](#add-your-own-steps) first. |
@@ -347,7 +368,7 @@ If all of this is true, someone probably closed the issue by hand. GitHub then d
 
 ### After an interrupted command
 
-A command that was killed leaves the file `.fixlog.lock` in your log's folder. The records are complete then, but the README may be old. Make sure that no other Fixlog command is running, then run:
+A command that was killed leaves the file `.fixlog.lock` in your log's folder. The records are complete then, but the README and the charts may be old. Make sure that no other Fixlog command is running, then run:
 
 ```sh
 rm .fixlog.lock
@@ -369,6 +390,7 @@ A newer version can read what an older one saved, but not always the other way r
 
 - **The README:** its first line now says `Fixlog` instead of `FixLog`. A version from before that change doesn't recognize the new line and stops.
 - **The records:** once you hide a fix with a newer version, they hold more than an older one can read.
+- **The charts:** a version from before them doesn't know the settings `charts` and `theme`, and leaves the pictures in your log. Take both settings out and let Fixlog run once before you go back.
 
 Get `README.md` and `data/records.json` from before the upgrade out of your log's Git history. Commit them together with the old `uses:` line, and let Fixlog run.
 
@@ -384,13 +406,13 @@ jobs:
     concurrency: fixlog-public-history
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - uses: jguida941/fixlog@81eff339dcfda32d81e100a915799702521da448
+      - uses: jguida941/fixlog@485a108cb42f0a49ea23c59657444ea43b22fe23
         with:
           commit: true
 ```
 
 - **Settings:** this step takes them from [`fixlog.json`](#settings-in-fixlogjson) only.
-- **With `commit: true`,** it commits and pushes `README.md` and `data/records.json`, and nothing else. Other files that your own steps have staged stay staged. If one of your steps changes `fixlog.json`, it has to commit and push that file before Fixlog runs.
+- **With `commit: true`,** it commits and pushes `README.md`, `data/records.json` and the [charts](#more-about-charts), and nothing else. Other files that your own steps have staged stay staged. If one of your steps changes `fixlog.json`, it has to commit and push that file before Fixlog runs.
 - **Without it,** the new files stay in the job's folder, and nothing is pushed.
 - **The output `summary`** lists the entries that were added or removed.
 

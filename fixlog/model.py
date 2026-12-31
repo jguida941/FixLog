@@ -6,6 +6,8 @@ from typing import NamedTuple
 import unicodedata
 import urllib.parse
 
+from .themes import THEMES
+
 
 class Problem(Exception):
     """An error whose text is safe to show the user."""
@@ -66,6 +68,19 @@ def is_date(value):
         return dt.date.fromisoformat(value).isoformat() == value
     except (TypeError, ValueError):
         return False
+
+
+MONTH_NAMES = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+def month_number(month):
+    """12 for 0001-01, the first month that a date can have, and one more for each month after it."""
+    year, month_of_year = map(int, month.split("-"))
+    return 12 * year + month_of_year - 1
+
+
+def month_from_number(number):
+    return f"{number // 12:04}-{number % 12 + 1:02}"
 
 
 def utc_moment(value):
@@ -372,6 +387,8 @@ def validated_config(config):
             "issue_titles",
             "skip_if_all_commits_by_others",
             "layout",
+            "charts",
+            "theme",
         ),
     )
     labels = config.get("bug_labels", ["bug"])
@@ -401,11 +418,16 @@ def validated_config(config):
         or (type(config["months"]) is int and 1 <= config["months"] <= MOST_MONTHS),
         f'The "months" must be a whole number from 1 to {MOST_MONTHS}, such as 12.',
     )
-    for name in ("issue_titles", "skip_if_all_commits_by_others"):
+    for name in ("issue_titles", "skip_if_all_commits_by_others", "charts"):
         need(type(config.get(name, False)) is bool, f'The "{name}" must be true or false.')
     need(
         config.get("layout", "table") in ("table", "list"),
         'The "layout" must be "table" or "list".',
+    )
+    theme_names = [f'"{name}"' for name in THEMES]
+    need(
+        config.get("theme", "github") in list(THEMES),
+        f'The "theme" must be {" or ".join(theme_names)}.',
     )
     excluded_refs = config["exclude"]
     need(

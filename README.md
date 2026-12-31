@@ -42,7 +42,7 @@ permissions:
 
 jobs:
   fixlog:
-    uses: jguida941/fixlog/.github/workflows/fixlog.yml@81eff339dcfda32d81e100a915799702521da448
+    uses: jguida941/fixlog/.github/workflows/fixlog.yml@485a108cb42f0a49ea23c59657444ea43b22fe23
     with:
       bug_labels: bug
 ```
@@ -58,7 +58,7 @@ The workflow runs daily and whenever you change `fixlog.json` or the workflow fi
 
 ## More in the guide
 
-- [Choose repositories, labels, months, a table or a list, a GitHub user and a start date](GUIDE.md#change-a-setting)
+- [Choose repositories, labels, months, a table or a list, charts, a GitHub user and a start date](GUIDE.md#change-a-setting)
 - [Add, rename or hide an entry](GUIDE.md#add-rename-or-hide-an-entry)
 - [Link a specific implementation or regression test](GUIDE.md#link-a-test-or-a-commit)
 - [Run Fixlog from the command line](GUIDE.md#use-it-from-the-command-line)

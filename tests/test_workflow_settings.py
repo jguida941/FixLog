@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from fixlog.themes import THEMES
 from fixlog.workflow_settings import SETTING_PARSERS
 from tests import test_cli as fixture
 from tests.fake_github import FakeGitHub
@@ -181,6 +182,41 @@ class WorkflowSettings(unittest.TestCase):
                 )
                 self.assertEqual(b"| Date | Project |" in self.outputs()[1], value == "table")
 
+    def test_the_workflow_turns_the_charts_on_and_off_and_names_their_theme(self):
+        pictures = [
+            self.root / "data" / f"fixes-over-time-{mode}.svg" for mode in ("light", "dark")
+        ]
+        self.on_github("sync")
+        without_charts = self.outputs()[1]
+        for name, texts, message in (
+            ("charts", ("yes", "1", "github"), 'The "charts" must be true or false.'),
+            ("theme", ("dark", "true"), 'The "theme" must be "github" or "tokyo-night".'),
+        ):
+            for text in texts:
+                with self.subTest(name=name, text=text):
+                    self.assertIn(message, self.on_github("sync", rc=2, **{name: text}))
+                    self.assertEqual(self.outputs()[1], without_charts)
+        for values, saved, theme in (
+            ({"charts": "true"}, {"charts": True}, "github"),
+            (
+                {"charts": " True ", "theme": " Tokyo-Night "},
+                {"charts": True, "theme": "tokyo-night"},
+                "tokyo-night",
+            ),
+            ({"charts": "false"}, {"charts": False}, None),
+            ({"theme": "tokyo-night"}, {"theme": "tokyo-night"}, None),
+        ):
+            with self.subTest(values=values):
+                self.on_github("sync", **values)
+                self.assertEqual(self.records()["workflow"]["values"], saved)
+                if theme is None:
+                    self.assertEqual([path for path in pictures if path.exists()], [])
+                    self.assertEqual(self.outputs()[1], without_charts)
+                    continue
+                self.assertIn(b"<picture>", self.outputs()[1])
+                for path, colors in zip(pictures, THEMES[theme].values()):
+                    self.assertIn(colors.bars, path.read_text())
+
     def test_another_setting_alone_keeps_the_day_and_the_facts_of_the_saved_check(self):
         self.github.add_issue("octo/lamp", 6, by="octo")
         with patch("fixlog.cli.utc_today", return_value="2026-03-02"):
@@ -239,6 +275,8 @@ class WorkflowSettings(unittest.TestCase):
             {"issue_titles": "true"},
             {"skip_if_all_commits_by_others": "true"},
             {"layout": "list"},
+            {"charts": "true"},
+            {"charts": "true", "theme": "tokyo-night"},
         ):
             with self.subTest(values=values):
                 self.on_github("sync", **values)
@@ -288,6 +326,8 @@ class WorkflowSettings(unittest.TestCase):
             "issue_titles": "true",
             "skip_if_all_commits_by_others": "true",
             "layout": "table",
+            "charts": "true",
+            "theme": "github",
         }
         self.assertEqual(set(settings), set(SETTING_PARSERS))
         self.on_github("sync", **settings)
