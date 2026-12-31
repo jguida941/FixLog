@@ -21,6 +21,9 @@ on:
       issue_titles:
         description: "true shows an issue's own title from GitHub if you typed none. Default: false."
         type: string
+      skip_if_all_commits_by_others:
+        description: "true leaves out a fix that FixLog found if other accounts wrote every commit in it. Default: false."
+        type: string
       layout:
         description: "How the README shows the fixes: table, or list for three short lines each. Default: table."
         type: string
