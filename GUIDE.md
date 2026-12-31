@@ -121,6 +121,7 @@ This one is from the [example page](examples/gvanrossum-mypy/README.md):
 <picture><source media="(prefers-color-scheme: dark)" srcset="examples/gvanrossum-mypy/data/fixes-over-time-dark.svg"><img src="examples/gvanrossum-mypy/data/fixes-over-time-light.svg" width="400" alt="28 fixes by year: 20 in 2016, 4 in 2017, 3 in 2018, 1 in 2019 and none from 2020 to 2026."></picture>
 
 - **What they count:** the fixes that your list shows, so [`months`](#more-about-months) shortens the charts too. Each one counts in the month of its date in the list.
+- **Monthly activity:** the small table at the end of your README is left out, because the first picture shows the same fixes.
 - **`theme`** picks the colors. Every theme has light and dark ones, and GitHub shows the ones that fit the reader's own setting. Without `charts: true`, a theme or a color does nothing.
 - **The files:** Fixlog keeps the pictures in your log's `data` folder and updates them together with the README. It removes them when you turn the charts off.
 
@@ -194,7 +195,7 @@ Your log updates without this. You need the command to link a test and to look t
 ```sh
 python3 -m venv "$HOME/.venvs/fixlog"
 . "$HOME/.venvs/fixlog/bin/activate"
-python -m pip install --force-reinstall 'git+https://github.com/jguida941/fixlog.git@94ed8ec25c16d18bf289117a93caaa45bc2a81d8'
+python -m pip install --force-reinstall 'git+https://github.com/jguida941/fixlog.git@42780cc68fa368626a67ca58b2856d5db3508239'
 ```
 
 This is the version that the workflow in the [README](README.md#start-your-own-log) names. Update both together: change the version in the workflow, and run the last line again with the new version. Without `--force-reinstall`, `pip` can keep the old one.
@@ -434,7 +435,7 @@ jobs:
     concurrency: fixlog-public-history
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - uses: jguida941/fixlog@94ed8ec25c16d18bf289117a93caaa45bc2a81d8
+      - uses: jguida941/fixlog@42780cc68fa368626a67ca58b2856d5db3508239
         with:
           commit: true
 ```

@@ -408,7 +408,9 @@ class ChartsInTheReadme(unittest.TestCase):
         readme = self.readme(charts=True)
         pictures = re.findall(r"(?m)^<picture>.*</picture>$", readme)
         self.assertEqual(len(pictures), 2)
-        self.assertEqual(readme.replace("\n".join(pictures) + "\n\n", ""), plain)
+        without_table, table, _ = plain.partition("\n### Monthly activity\n")
+        self.assertTrue(table)
+        self.assertEqual(readme.replace("\n".join(pictures) + "\n\n", ""), without_table)
         self.assertIn("\n".join(pictures) + "\n\n## History\n", readme)
         for picture, name, chart in zip(
             pictures, ("fixes-over-time", "fixes-by-project"), self.charts(charts=True)
@@ -419,6 +421,18 @@ class ChartsInTheReadme(unittest.TestCase):
                 f'srcset="data/{name}-dark.svg">'
                 f'<img src="data/{name}-light.svg" width="400" alt="{chart.description}"></picture>',
             )
+
+    def test_with_the_pictures_there_is_no_table_by_month(self):
+        """The first picture shows the same counts, and the list has the date of each fix."""
+        for checked, column, months in (("2026-12-31", "month", 24), ("2036-12-31", "year", 240)):
+            self.snapshot["checked"] = checked
+            for settings in ({}, {"layout": "list"}, {"months": months}):
+                with self.subTest(column=column, settings=settings):
+                    self.assertIn("### Monthly activity", self.readme(**settings))
+                    readme = self.readme(charts=True, **settings)
+                    self.assertIn(f" by {column}, ", readme)
+                    self.assertTrue("Monthly activity" not in readme)
+                    self.assertTrue(readme.endswith("\n</details>\n"))
 
     def test_the_pictures_count_what_the_summary_counts(self):
         for settings in ({}, {"months": 2}, {"months": 12}, {"layout": "list"}):

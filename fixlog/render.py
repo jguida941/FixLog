@@ -158,7 +158,8 @@ def render(config, snapshot, has_fixlog_json=True):
         for row in rows:
             lines += source_notes(snapshot, row)
         lines.append("</details>")
-        lines += monthly_activity(rows)
+        if not pictures:
+            lines += monthly_activity(rows)
     elif all_rows:
         lines.append(
             "Nothing to list in these months. The records keep every entry, "
@@ -343,7 +344,7 @@ def source_notes(snapshot, row):
 
 
 def monthly_activity(rows):
-    """A table of fixes by month, once there are three months to compare."""
+    """A table of fixes by month, once there are three months to compare. The charts take its place."""
     counted_entries_by_month = Counter(row.date[:7] for row in rows if row.fixes)
     if len(counted_entries_by_month) < 3:
         return []

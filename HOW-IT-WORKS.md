@@ -304,7 +304,7 @@ The records identify the default-branch commit Fixlog used for comparison so any
 - **Titles.** Automatic entries default to a title such as `Public issue #42`. With `issue_titles: true`, a sync can publish the current GitHub title, including edits by others. A custom title takes precedence. Titles over 240 characters or containing nonprintable characters fall back to the placeholder.
 - **Date range.** `months` accepts 1–1,200 calendar months ending with the UTC month of the last saved check. For example, a March check with `months: 2` lists February and March. Earlier and future months stay in the records. Without a limit or a saved check date, the README lists all months. This setting doesn’t restrict discovery, revalidation, or daily results.
 
-Once the listed fixes span at least three distinct months, the README displays a bar for each month with counted fixes below the list. Each entry counts once, on the UTC date of its **latest** fix. Setting `months: 2` or lower hides the bars. [Daily results](#fixlog-today) preserve earlier fix dates for the same issue.
+Without charts, once the listed fixes span at least three distinct months, the README displays a bar for each month with counted fixes below the list. With `charts: true`, the time chart takes its place. Each entry counts once, on the UTC date of its **latest** fix. Setting `months: 2` or lower hides the bars. [Daily results](#fixlog-today) preserve earlier fix dates for the same issue.
 
 ## What each command does
 
