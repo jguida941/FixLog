@@ -171,7 +171,7 @@ class MaintainerLinks(unittest.TestCase):
                 self.cli("sync", rc=2)
 
     def test_an_issue_with_a_label_of_any_spelling_is_not_unlabeled(self):
-        # The emoji holds an invisible joining character, which fixlog refuses in text that a user types.
+        # The emoji holds an invisible joining character, which Fixlog refuses in text that a user types.
         # GitHub's API description allows a label to be its name alone.
         for label in ({"name": "devex"}, {"name": "\U0001f469\u200d\U0001f4bb devex"}, "devex"):
             with self.subTest(label=label):

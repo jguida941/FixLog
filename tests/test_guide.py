@@ -132,7 +132,7 @@ class Guide(unittest.TestCase):
         printed_text = "".join(source.read_text(encoding="utf-8") for source in sources)
         for message in messages:
             if message == "is not defined in the referenced workflow":
-                continue  # GitHub prints this one, before fixlog starts.
+                continue  # GitHub prints this one, before Fixlog starts.
             with self.subTest(message=message):
                 self.assertIn(message.replace("HTTP 503", "HTTP {error.code}"), printed_text)
 
