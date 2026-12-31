@@ -181,6 +181,39 @@ class WorkflowSettings(unittest.TestCase):
                 )
                 self.assertEqual(b"| Date | Project |" in self.outputs()[1], value == "table")
 
+    def test_another_setting_alone_keeps_the_day_and_the_facts_of_the_saved_check(self):
+        self.github.add_issue("octo/lamp", 6, by="octo")
+        with patch("fixlog.cli.utc_today", return_value="2026-03-02"):
+            self.on_github("sync")
+        first = self.records()
+        # More to suggest and a moved branch are no reason to save. They stay out with a new setting too.
+        self.github.add_issue("octo/lamp", 7, by="octo")
+        self.github.add_commit("octo/lamp", "guild", "Unrelated")
+        for day, values in (("2026-03-05", {"layout": "list"}), ("2026-03-06", {"months": "3"})):
+            with self.subTest(values=values):
+                with patch("fixlog.cli.utc_today", return_value=day):
+                    self.assertEqual(self.on_github("sync", "--changes-only", **values), "")
+                saved = self.records()
+                self.assertEqual(list(saved["workflow"]["values"]), list(values))
+                self.assertEqual({**saved, "workflow": first["workflow"]}, first)
+                self.assertIn(b"Last saved check: 2026-03-02 (UTC)", self.outputs()[1])
+                self.cli("check")
+
+    def test_another_setting_with_new_facts_or_in_a_new_month_saves_the_check(self):
+        for day, issue_closed_since in (("2026-04-01", None), ("2026-03-05", 6)):
+            with self.subTest(day=day, issue_closed_since=issue_closed_since):
+                self.github.add_issue("octo/lamp", 6, by="octo")
+                with patch("fixlog.cli.utc_today", return_value="2026-03-02"):
+                    self.on_github("sync")
+                self.assertNotIn("octo/lamp#6", self.counted())
+                if issue_closed_since:
+                    self.github.add_commit("octo/lamp", "octo", f"Fixes #{issue_closed_since}")
+                with patch("fixlog.cli.utc_today", return_value=day):
+                    self.on_github("sync", "--changes-only", layout="list")
+                self.assertEqual(self.records()["checked"], day)
+                self.assertEqual(self.records()["workflow"]["values"], {"layout": "list"})
+                self.assertEqual("octo/lamp#6" in self.counted(), bool(issue_closed_since))
+
     def test_a_computer_uses_the_values_that_github_handed_over(self):
         for values in (
             {},

@@ -114,13 +114,14 @@ def utc_today():
 def snapshot_facts_to_compare(snapshot, include_candidates=True):
     """The part of a snapshot that has to differ before a refresh saves a new one.
 
-    The check date and the position of a known default branch are left out. The list of candidates is optional.
+    The check date, the settings of the workflow and the position of a known default branch are left out. The list
+    of candidates is optional.
     """
     return {
         **{
             name: value
             for name, value in snapshot.items()
-            if name != "checked" and (include_candidates or name != "candidates")
+            if name not in ("checked", "workflow") and (include_candidates or name != "candidates")
         },
         "repos": {
             name: {
@@ -342,7 +343,7 @@ def sync(log, args):
 
 
 def refreshed_snapshot(log, changes_only):
-    """What GitHub says now, or the saved records themselves if nothing in them has to change this month."""
+    """What GitHub says now, or the saved records if none of their facts has to change this month."""
     if log.records is not None:
         validate_snapshot(log.records, before_sync=True)
         need(
@@ -356,17 +357,19 @@ def refreshed_snapshot(log, changes_only):
         if any(True for _ in credited_changes(entry, snapshot))
     )
     snapshot["checked"] = utc_today()
-    if log.workflow_record:
-        snapshot["workflow"] = log.workflow_record
-    validate_snapshot(snapshot)
+    workflow = {"workflow": log.workflow_record} if log.workflow_record else {}
+    validate_snapshot({**snapshot, **workflow})
     if (
         log.records is not None
         and log.records.get("checked", "")[:7] == snapshot["checked"][:7]
         and snapshot_facts_to_compare(log.records, not changes_only)
         == snapshot_facts_to_compare(snapshot, not changes_only)
     ):
-        return log.records
-    return snapshot
+        if log.records.get("workflow") == log.workflow_record:
+            return log.records
+        # Only the settings are new, such as the layout. The saved check and its day stay.
+        snapshot = {name: value for name, value in log.records.items() if name != "workflow"}
+    return {**snapshot, **workflow}
 
 
 def print_newly_and_no_longer_counted(records, snapshot, changes_only):
