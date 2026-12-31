@@ -1,11 +1,11 @@
-name: FixLog
+name: fixlog
 description: Refresh the caller's public contribution records and Markdown, and commit them when asked.
 inputs:
   commit:
     description: "true commits and pushes changed files to the default branch. The default, false, leaves them in the workspace."
     default: "false"
   settings:
-    description: "Filled in by the FixLog workflow with its values. In your own workflow, leave it out and use fixlog.json."
+    description: "Filled in by the fixlog workflow with its values. In your own workflow, leave it out and use fixlog.json."
     default: ""
 outputs:
   summary:

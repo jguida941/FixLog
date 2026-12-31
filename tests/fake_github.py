@@ -1,4 +1,4 @@
-"""A small GitHub in memory. It answers what FixLog reads and applies the terms of a search."""
+"""A small GitHub in memory. It answers what fixlog reads and applies the terms of a search."""
 
 import hashlib
 import json
@@ -242,7 +242,7 @@ class FakeGitHub:
             }
         )
 
-    # What FixLog reads.
+    # What fixlog reads.
 
     def has_token(self):
         return bool(self.token)

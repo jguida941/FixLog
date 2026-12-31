@@ -16,13 +16,13 @@ WORKFLOW_PATH = ".github/workflows/fixlog.yml"
 
 def workflow_text(values, *, cron="37 8 * * *", version="a" * 40):
     lines = [
-        "name: FixLog",
+        "name: fixlog",
         "on:",
         "  schedule:",
         f"    - cron: '{cron}'",
         "jobs:",
         "  fixlog:",
-        f"    uses: jguida941/FixLog/.github/workflows/fixlog.yml@{version}",
+        f"    uses: jguida941/fixlog/.github/workflows/fixlog.yml@{version}",
         "    with:",
         *(f"      {name}: {value}" for name, value in values.items()),
     ]
@@ -51,7 +51,7 @@ class WorkflowSettings(unittest.TestCase):
         self.addCleanup(github_patch.stop)
 
     def on_github(self, *command, rc=0, owner="Octo", handed_over=None, **values):
-        """Run a command as the FixLog workflow does. GitHub hands over every input, as empty text when it isn't set."""
+        """Run a command as the fixlog workflow does. GitHub hands over every input, as empty text when it isn't set."""
         if handed_over is None:
             self.workflow.write_text(workflow_text(values))
             handed_over = json.dumps(

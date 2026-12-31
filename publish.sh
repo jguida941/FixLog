@@ -9,7 +9,7 @@ lookup_failed() {
 }
 
 git rev-parse --git-dir >/dev/null ||
-  stop "There is no checkout to publish from. Add actions/checkout before FixLog in the workflow."
+  stop "There is no checkout to publish from. Add actions/checkout before fixlog in the workflow."
 default_branch=${FIXLOG_DEFAULT_BRANCH:-}
 default_branch_ref="refs/heads/$default_branch"
 [[ -n "$default_branch" && "$GITHUB_REF" == "$default_branch_ref" ]] ||

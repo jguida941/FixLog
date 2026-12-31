@@ -138,7 +138,7 @@ class LocalRefresh:
     def commit_unrelated_file(self):
         (self.writer / "tracked.txt").write_text("Committed before the workflow runs\n")
         self.git("add", "tracked.txt", cwd=self.writer)
-        self.git("commit", "-m", "Add a file that FixLog doesn't own", cwd=self.writer)
+        self.git("commit", "-m", "Add a file that fixlog doesn't own", cwd=self.writer)
         self.git("push", cwd=self.writer)
         self.git("pull", cwd=self.job)
         self.original = self.remote_head()
@@ -438,7 +438,7 @@ class WorkflowRefresh(LocalRefresh, unittest.TestCase):
         self.job.mkdir()
         result = self.check_checkout()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Add actions/checkout before FixLog", result.stderr)
+        self.assertIn("Add actions/checkout before fixlog", result.stderr)
 
     def test_a_push_without_write_access_names_the_permission(self):
         # Both errors were recorded on GitHub's runner: a read-only token, and a checkout without stored credentials.
