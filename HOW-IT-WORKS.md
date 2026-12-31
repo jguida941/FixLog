@@ -121,7 +121,7 @@ With [`skip_if_all_commits_by_others: true`](GUIDE.md#more-about-skip_if_all_com
 
 - **Commits without a pull request:** FixLog starts from the closed issues with a bug label and looks up the commit that closed each one. For these, `since` means the day the issue was closed. Any other commit is missing from `fixlog review`, also with `--all`.
 - **Repositories where no change of yours names an issue** are missing from `fixlog review --all` too. To see everything from one repository, list it by name as well: `your-login/*, your-login/tool`
-- **A repository that becomes private or disappears** drops out together with its automatic entries. If one of your own entries names it, FixLog stops and says so.
+- **A repository that becomes private or disappears** drops out together with its automatic entries, also with the hidden ones. If one of your own entries names it, FixLog stops and says so. A hidden entry of your own doesn't stop it, and the records keep the repository's name and ID.
 - **Speed:** GitHub allows 30 searches a minute, or 10 without a token. A sync needs at least three for each repository listed by name. All of `your-login/*` together takes about as many as one of them. When the limit is used up, FixLog says so, waits a minute and goes on.
 
 ## What each label means
