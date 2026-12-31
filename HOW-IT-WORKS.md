@@ -300,7 +300,7 @@ The records identify the default-branch commit Fixlog used for comparison so any
 ### README settings and monthly totals
 
 - **Layout.** The default is a table. `layout: list` displays each entry on three lines.
-- **Charts.** With `charts: true`, the README shows [two pictures](GUIDE.md#more-about-charts) of the listed fixes. Each fix counts once, in the month of its date in the list and for the project of its issue. The time chart ends with the month of the last saved check. Any fixes dated later share a last column of their own. A chart by year shows at most 60 years and puts older fixes in a first column of their own.
+- **Charts.** With `charts: true`, the README shows [two pictures](GUIDE.md#more-about-charts) of the listed fixes. Each fix counts once, in the month of its date in the list and for the project of its issue. The time chart ends with the month of the last saved check. Any fixes dated later share a last column of their own. A chart by year shows at most 60 years and puts older fixes in a first column of their own. Fixlog refuses [a color of your own](GUIDE.md#colors-of-your-own) if its contrast with the background is below 1.5 to 1 for the bars or 3 to 1 for text, by the formula of WCAG 2.
 - **Titles.** Automatic entries default to a title such as `Public issue #42`. With `issue_titles: true`, a sync can publish the current GitHub title, including edits by others. A custom title takes precedence. Titles over 240 characters or containing nonprintable characters fall back to the placeholder.
 - **Date range.** `months` accepts 1–1,200 calendar months ending with the UTC month of the last saved check. For example, a March check with `months: 2` lists February and March. Earlier and future months stay in the records. Without a limit or a saved check date, the README lists all months. This setting doesn’t restrict discovery, revalidation, or daily results.
 
@@ -330,7 +330,7 @@ A local sync updates files without pushing them. It lists entries that newly cou
 | What changed | What Fixlog saves |
 | --- | --- |
 | GitHub evidence changed or a new UTC month began | Saves the complete check and updates the date. |
-| Only a custom title, `layout`, `charts` or `theme` changed | Updates the README and charts, and retains the saved date. The records also keep a setting that comes from the workflow. With `issue_titles: true`, a new GitHub title, or a custom title that replaces one, changes the records and the date too. |
+| Only a custom title, `layout`, `charts`, `theme` or a color changed | Updates the README and charts, and retains the saved date. The records also keep a setting that comes from the workflow. With `issue_titles: true`, a new GitHub title, or a custom title that replaces one, changes the records and the date too. |
 | Only new commits by others appeared in tracked projects | Saves nothing, unless this is the first sync to compare one of your changes with that project’s default branch. |
 | Only the `fixlog review --all` inventory changed | The daily run skips publication. A new issue or commit alone won’t create a log commit. Fixlog saves the inventory with the next change, at the next month boundary, or when you run `fixlog sync` manually. A workflow settings change can also refresh the inventory without advancing the check date. |
 
@@ -364,7 +364,7 @@ Only [counted fixes](#what-each-label-means) appear. The list excludes suggestio
 
 Both commands work offline. `build` regenerates the README and charts. `check` verifies that the local files agree. It can’t establish that the files are authentic or that the repositories remain public. Only `fixlog sync` refreshes GitHub evidence.
 
-**After changing settings in `fixlog.json`, run `fixlog sync` first.** Local changes to `months`, `layout`, `charts` and `theme` only need a rebuild. If you edit workflow settings, run the workflow and pull its updated records before relying on them locally. Until the next sync, the README may overcount or undercount fixes or display outdated titles, and `check` may still pass.
+**After changing settings in `fixlog.json`, run `fixlog sync` first.** Local changes to `months`, `layout`, `charts`, `theme` and the colors only need a rebuild. If you edit workflow settings, run the workflow and pull its updated records before relying on them locally. Until the next sync, the README may overcount or undercount fixes or display outdated titles, and `check` may still pass.
 
 ## What a sync checks
 

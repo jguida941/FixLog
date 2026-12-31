@@ -12,7 +12,7 @@ from unittest.mock import patch
 from fixlog.cli import COMMANDS, LOCK
 from fixlog.charts import MOST_MONTHS, MOST_YEARS
 from fixlog.model import CHANGE_STATES, CREDITED_RANK, validated_config
-from fixlog.themes import THEMES
+from fixlog.themes import COLOR_SETTINGS, COLOR_WORDS, LEAST_CONTRASTS, THEMES
 from fixlog.workflow_settings import SETTING_PARSERS
 from tests import test_cli as fixture
 from tests.fake_github import FakeGitHub
@@ -45,7 +45,7 @@ def heading_anchors(markdown):
 class Guide(unittest.TestCase):
     def setUp(self):
         [self.whole_workflow] = code_blocks("yaml", README)
-        [self.every_setting, self.job_with_own_steps] = code_blocks("yaml", GUIDE)
+        [self.every_setting, self.own_color, self.job_with_own_steps] = code_blocks("yaml", GUIDE)
         [self.settings_in_fixlog_json, self.whole_fixlog_json] = code_blocks("json", GUIDE)
 
     def test_the_workflow_is_one_short_file_that_only_calls_fixlog(self):
@@ -63,7 +63,7 @@ class Guide(unittest.TestCase):
 
     def test_the_example_shows_every_setting_with_a_value_that_works(self):
         shown_values = dict(re.findall(r"(?m)^  (\w+): (.+)$", self.every_setting))
-        self.assertEqual(set(shown_values), set(SETTING_PARSERS))
+        self.assertEqual(set(shown_values), set(SETTING_PARSERS) - set(COLOR_SETTINGS) | {"color"})
         validated_config(
             {
                 "version": 1,
@@ -92,6 +92,24 @@ class Guide(unittest.TestCase):
                 self.assertIn(name, theme_input)
         self.assertIn(f"more than {MOST_MONTHS} months", GUIDE)
         self.assertIn(f"at most {MOST_YEARS} years", HOW_IT_WORKS)
+
+    def test_the_part_about_colors_names_every_word_and_shows_colors_that_work(self):
+        [part] = re.findall(r"(?ms)^### Colors of your own\n(.+?)^###? ", GUIDE)
+        [words] = re.findall(r"(?m)^- \*\*By name:\*\* (.+?)\. ", part)
+        self.assertEqual(re.findall(r"`(\w+)`", words), list(COLOR_WORDS))
+        self.assertEqual(
+            set(re.findall(r"(?m)^\| `(\w+)` \|", part)), set(COLOR_SETTINGS) - {"color"}
+        )
+        self.assertEqual(self.own_color, "with:\n  charts: true\n  color: purple\n")
+        shown = re.findall(r'"?color"?: "?([^"`\n]+)', GUIDE)
+        self.assertEqual(set(shown), {"purple", "#8250df", "#0a1f44, #ffd400"})
+        for color in shown:
+            with self.subTest(color=color):
+                config = {"version": 1, "user": "octo", "repositories": []}
+                validated_config({**config, "entries": [], "exclude": [], "color": color})
+        for part_of_a_chart, least in (("the bars", LEAST_CONTRASTS["bars"]), ("text", 3)):
+            self.assertIn(f"{least} to 1 for {part_of_a_chart}", HOW_IT_WORKS)
+        self.assertEqual({LEAST_CONTRASTS["text"], LEAST_CONTRASTS["secondary_text"]}, {3})
 
     def test_a_job_with_own_steps_lets_the_action_commit(self):
         self.assertIn(

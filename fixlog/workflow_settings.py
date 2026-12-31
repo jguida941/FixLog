@@ -19,6 +19,7 @@ from .model import (
     validate_saved_records,
     validated_config,
 )
+from .themes import COLOR_SETTINGS
 
 SCHEDULE_OR_VERSION_LINE = re.compile(r"\s*(?:-\s+)?(?:cron|timezone|uses):")
 
@@ -51,7 +52,13 @@ SETTING_PARSERS = {
     "layout": lambda text: text.strip().lower(),
     "charts": true_false_or_text,
     "theme": lambda text: text.strip().lower(),
+    **dict.fromkeys(COLOR_SETTINGS, str.strip),
 }
+
+# A setting whose whole value YAML takes for a comment, since it starts with the # of a color and has no quotes.
+COLOR_WITHOUT_QUOTES = re.compile(
+    r"\s*(\w+):\s+(#(?:[0-9a-f]{3}){1,2}(?: *, *#?\w+)*)\s*(?:#.*)?", re.IGNORECASE
+)
 
 
 def fingerprint(workflow_file):
@@ -63,6 +70,17 @@ def fingerprint(workflow_file):
     return hashlib.sha256(settings_text.encode()).hexdigest()
 
 
+def need_quotes_around_colors(workflow_file, unset_names):
+    """Refuse a color that YAML took for a comment. GitHub hands over such a setting as if it weren't there."""
+    for line in workflow_file.read_text(encoding="utf-8").splitlines():
+        found = COLOR_WITHOUT_QUOTES.fullmatch(line)
+        if found and found[1] in unset_names:
+            raise Problem(
+                f'Put the value of "{found[1]}" in quotes: {found[1]}: "{found[2]}". '
+                "Without them, YAML reads the # as the start of a comment."
+            )
+
+
 def workflow_record_from_inputs(root, workflow_inputs):
     """What the records keep of a run on GitHub: the workflow file, the account that owns the log, and the values set."""
     input_texts = {
@@ -71,6 +89,7 @@ def workflow_record_from_inputs(root, workflow_inputs):
     for name in input_texts:
         need(name in SETTING_PARSERS, f'The workflow sets "{name}", which isn\'t a Fixlog setting.')
     path = os.environ["GITHUB_WORKFLOW_REF"].split("@")[0].split("/", 2)[2]
+    need_quotes_around_colors(root / path, {"theme", *COLOR_SETTINGS} - input_texts.keys())
     return {
         "path": path,
         "fingerprint": fingerprint(root / path),

@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import NamedTuple
 
 from .model import MONTH_NAMES, month_from_number, month_number
-from .themes import THEMES
 
 # A picture that a later version doesn't draw any more keeps its name here, so that a log's old files are still removed.
 CHART_NAMES = ("fixes-over-time", "fixes-by-project")
@@ -65,11 +64,9 @@ class Chart(NamedTuple):
         ]
         return "\n".join(lines) + "\n"
 
-    def files(self, theme):
-        """The path and text of the picture's file in each mode of the theme."""
-        return {
-            chart_file(self.name, mode): self.svg(colors) for mode, colors in THEMES[theme].items()
-        }
+    def files(self, colors):
+        """The path and text of the picture's file in light and in dark."""
+        return {chart_file(self.name, mode): self.svg(colors[mode]) for mode in colors}
 
 
 def text(kind, x, y, words, anchor="start"):

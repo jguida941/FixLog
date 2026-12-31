@@ -398,7 +398,7 @@ class ChartsInTheReadme(unittest.TestCase):
 
     def test_without_charts_the_readme_stays_what_it_was(self):
         readme = (MADE_UP_LOG / "README.md").read_text(encoding="utf-8")
-        for settings in ({}, {"charts": False}, {"theme": "tokyo-night"}):
+        for settings in ({}, {"charts": False}, {"theme": "tokyo-night"}, {"color": "purple"}):
             with self.subTest(settings=settings):
                 self.assertEqual(self.readme(**settings), readme)
                 self.assertEqual(self.charts(**settings), [])
@@ -597,6 +597,47 @@ class ChartFiles(unittest.TestCase):
             colored = (self.root / path).read_text()
             self.assertNotEqual(colored.encode(), picture)
             self.assertIn(THEMES["tokyo-night"][mode].bars, colored)
+
+    def test_colors_of_your_own_change_the_pictures_and_not_the_readme(self):
+        self.save_settings(charts=True)
+        self.fix("octo/compass", 5)
+        self.cli("sync")
+        before = self.outputs()
+        pictures = [(self.root / path).read_text() for path in (*OVER_TIME, *BY_PROJECT)]
+        colors = {"color": "#8250df, #a371f7", "background_color": "#fff8e7, #000000"}
+        self.save_settings(charts=True, **colors)
+        self.assertIn("run fixlog build", self.cli("check", rc=2))
+        self.cli("build")
+        self.assert_files(*OVER_TIME, *BY_PROJECT)
+        self.assertEqual(self.outputs(), before)
+        for path, picture in zip((*OVER_TIME, *BY_PROJECT), pictures):
+            mode, position = ("dark", 1) if "dark" in path.name else ("light", 0)
+            theme = THEMES["github"][mode]
+            for old, name in ((theme.bars, "color"), (theme.background, "background_color")):
+                self.assertIn(old, picture)
+                picture = picture.replace(old, colors[name].split(", ")[position])
+            self.assertEqual((self.root / path).read_text(), picture)
+        self.save_settings(charts=True)
+        self.cli("build")
+        self.assertEqual(
+            [(self.root / path).read_text() for path in (*OVER_TIME, *BY_PROJECT)], pictures
+        )
+
+    def test_a_refused_color_changes_no_file(self):
+        self.save_settings(charts=True)
+        self.cli("sync")
+        before = {path: (self.root / path).read_bytes() for path in self.files()}
+        for color, message in (
+            ("purpel", 'The "color" must be one color'),
+            ("#ffd400", "In light mode"),
+        ):
+            for command in ("build", "check", "sync"):
+                with self.subTest(color=color, command=command):
+                    self.save_settings(charts=True, color=color)
+                    self.assertIn(message, self.cli(command, rc=2))
+                    self.assertEqual(
+                        {path: (self.root / path).read_bytes() for path in self.files()}, before
+                    )
 
     def test_files_of_your_own_stay(self):
         (self.root / "data").mkdir()
