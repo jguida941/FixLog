@@ -209,6 +209,40 @@ class Closure(unittest.TestCase):
         )
         self.assertEqual(config.read_bytes(), before)
 
+    def test_a_test_never_goes_to_another_change_than_the_named_one(self):
+        self.api.pulls[11] = {
+            **pr(11),
+            "state": "open",
+            "merged": False,
+            "merged_at": None,
+            "closed_at": None,
+        }
+        key, counted, waiting = REPO + "#4", REPO + "!9", REPO + "!11"
+        self.cli("add", key, "--title", "A title", "--full", counted, "--full", waiting)
+        self.cli("sync")
+        config = self.root / "fixlog.json"
+        before = config.read_bytes()
+        for named in (
+            ("--full", waiting),
+            ("--partial", waiting),
+            ("--full", counted, "--full", waiting),
+        ):
+            with self.subTest(named=named):
+                message = self.cli("add", key, *named, "--test", "tests/a.py", rc=2)
+                self.assertIn("Name the one credited change this test belongs to", message)
+                self.assertEqual(config.read_bytes(), before)
+        for named in (
+            (),
+            ("--full", counted),
+            ("--full", counted, "--partial", waiting),
+            ("--reference", waiting),
+        ):
+            with self.subTest(named=named):
+                config.write_bytes(before)
+                self.cli("add", key, *named, "--test", "tests/a.py")
+                entry = json.loads(config.read_bytes())["entries"][0]
+                self.assertEqual(entry["test_source"], {"change": counted, "revision": SHA})
+
     def test_bad_test_sources_leave_all_three_files_alone(self):
         self.cli("sync")
         config = self.root / "fixlog.json"
