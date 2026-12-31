@@ -694,8 +694,8 @@ def named_repository_facts(api, repository):
 def saved_repository(api, repository, saved_id):
     """GitHub's record of a repository in the saved records, under the name it has now, or None if it isn't public.
 
-    GitHub has no record under an old name, and none of a private repository either. Only the ID tells the two apart,
-    because a repository keeps it when it gets a new name.
+    An old name gives Fixlog no public record, and neither does the name of a private repository. The ID tells the two
+    apart, because a repository keeps it when it gets a new name.
     """
     facts_by_name = public_repository_or_none(api, repository)
     if facts_by_name and facts_by_name["id"] == saved_id:
