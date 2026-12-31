@@ -300,24 +300,3 @@ Last saved check: 2026-12-31 (UTC) · [Records](fixlog.json) · [GitHub facts](d
 - [GitHub closing event](https://github.com/python/mypy/issues/1357#event-621672913); issue label: bug. This is a linked closure, not a test result.
 
 </details>
-
-### Monthly activity
-
-Records with a linked default-branch change, grouped by their latest recorded date (UTC). One count per record, not per PR.
-
-| Month | Records | Relative activity |
-| --- | ---: | --- |
-| 2019-05 | 1 | `██` |
-| 2018-10 | 2 | `███` |
-| 2018-01 | 1 | `██` |
-| 2017-12 | 1 | `██` |
-| 2017-11 | 1 | `██` |
-| 2017-08 | 1 | `██` |
-| 2017-02 | 1 | `██` |
-| 2016-12 | 1 | `██` |
-| 2016-11 | 1 | `██` |
-| 2016-10 | 2 | `███` |
-| 2016-09 | 2 | `███` |
-| 2016-07 | 2 | `███` |
-| 2016-05 | 2 | `███` |
-| 2016-04 | 10 | `████████████` |
