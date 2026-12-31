@@ -716,10 +716,16 @@ def collect(api, config, previous=None):
                 found_refs.add(commit)
                 possible_links[issue][commit] = True
     # Earlier credit is a reason to look again, not permission to keep it. A hidden one waits until it is shown again.
-    previous_credits, hidden_credits = {}, {}
-    for issue, credit in {**previous.get("hidden_credits", {}), **previous.get("auto", {})}.items():
+    earlier_credits = [
+        (issue, credit)
+        for issue, credits_of_issue in previous.get("hidden_credits", {}).items()
+        for credit in credits_of_issue
+    ]
+    earlier_credits.extend(previous.get("auto", {}).items())
+    previous_credits, hidden_credits = {}, defaultdict(list)
+    for issue, credit in earlier_credits:
         if issue in excluded_refs or credit["ref"] in excluded_refs:
-            hidden_credits[issue] = {name: credit[name] for name in credit.keys() - {"title"}}
+            hidden_credits[issue].append({name: credit[name] for name in credit.keys() - {"title"}})
             continue
         previous_credits[issue] = credit
         if "comment_id" in credit:
