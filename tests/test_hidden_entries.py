@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from fixlog.model import Problem, validate_snapshot, wildcard_owner
+from fixlog.model import NotPublicOnGitHub, Problem, validate_snapshot, wildcard_owner
 from tests import test_owner_repositories as fixture
 
 ISSUE = "octo/compass#4"
@@ -262,6 +262,34 @@ class HiddenEntries(unittest.TestCase):
         with patch.object(self.github, "get", get):
             self.assertIn("GitHub is unavailable.", self.cli("sync", rc=2))
         self.assertEqual(self.outputs(), before)
+
+    def test_a_hidden_fix_stays_if_only_one_answer_says_that_its_repository_is_gone(self):
+        """A sync asks about the repository twice while another fix from it is still shown. It stops if only the second
+        answer says that the repository is gone."""
+        for wrong_answer, rc in ((1, 0), (2, 2)):
+            with self.subTest(wrong_answer=wrong_answer):
+                self.setUp()
+                self.github.add_issue("octo/compass", 9, by="friend")
+                self.github.add_commit("octo/compass", "octo", "Fixes #9")
+                self.cli("sync")
+                before = self.credited_changes()
+                self.assertEqual(set(before), {ISSUE, "octo/compass#9", LAMP_ISSUE})
+                self.hide(ISSUE)
+                self.change_settings(since="2026-02-01")  # Only the records still know the fixes.
+                answer, questions = self.github.get, []
+
+                def get(path):
+                    if path == "/repos/octo/compass":
+                        questions.append(path)
+                        if len(questions) == wrong_answer:
+                            raise NotPublicOnGitHub("GitHub returned HTTP 404 for octo/compass.")
+                    return answer(path)
+
+                with patch.object(self.github, "get", get):
+                    self.cli("sync", rc=rc)
+                self.show_again(ISSUE)
+                self.cli("sync")
+                self.assertEqual(self.credited_changes().get(ISSUE), before[ISSUE])
 
     def test_a_hidden_fix_stays_if_only_another_repository_turns_private(self):
         self.cli("sync")

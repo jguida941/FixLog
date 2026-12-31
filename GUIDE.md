@@ -62,7 +62,7 @@ You don't need any of them. With all of them, the end of the file looks like thi
 
 - Older entries stay in the records, and every sync still checks them. A higher number lists them again.
 - The README's first sentence says since when it lists fixes, and how many there are in all.
-- The months count back from the [last saved check](HOW-IT-WORKS.md#fixlog-sync), whose date is in your README.
+- The months count back from the [last saved check](HOW-IT-WORKS.md#fixlog-sync), whose date is in your README, and the list ends with that month. If a computer's clock was ahead, a fix can have a later date. It isn't listed until its month comes, but the records keep it.
 - They are months in UTC. For an 8 PM run in New York on the last day of a month, the next month has already begun.
 
 ### More about `issue_titles`
