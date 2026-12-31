@@ -204,6 +204,37 @@ class HiddenEntries(unittest.TestCase):
         self.cli("sync")
         self.assertEqual(self.outputs(), before)
 
+    def test_the_records_forget_it_if_its_repository_turns_private(self):
+        for token_reads_private in (False, True):
+            for hidden in ("issue", "fix"):
+                with self.subTest(hidden=hidden, token_reads_private=token_reads_private):
+                    self.setUp()
+                    self.cli("sync")
+                    before = self.outputs()
+                    ref = {"issue": ISSUE, "fix": self.fix}[hidden]
+                    self.hide(ref)
+                    self.github.token_reads_private = token_reads_private
+                    self.github.set_public("octo/compass", False)
+                    self.cli("sync")
+                    self.assertNotIn(b"compass", b"".join(self.outputs()))
+                    self.cli("check")
+                    self.github.set_public("octo/compass", True)
+                    self.show_again(ref)
+                    self.cli("sync")
+                    self.assertEqual(self.outputs(), before)
+
+    def test_the_records_remember_the_repository_of_a_hidden_entry_with_a_typed_title(self):
+        self.cli("add", ISSUE, "--title", TITLE)
+        self.cli("sync")
+        self.hide(ISSUE)
+        hidden = self.log_without_candidates()
+        self.github.set_public("octo/compass", False)
+        self.cli("sync")
+        self.assertEqual(self.log_without_candidates(), hidden)
+        self.make_compass_again()
+        self.show_again(ISSUE)
+        self.assertIn("Repository identity changed", self.cli("sync", rc=2))
+
     def test_the_log_shows_nothing_of_it(self):
         self.track("octo/*", issue_titles=True)
         self.github.issues["octo/compass", 4]["title"] = TITLE

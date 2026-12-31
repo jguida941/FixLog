@@ -661,6 +661,14 @@ def pull_request_facts(api, answer, repository, number, repository_facts, defaul
     )
 
 
+def is_public(api, repository):
+    try:
+        public_repository(api, repository)
+    except NotPublicOnGitHub:
+        return False
+    return True
+
+
 def named_repository_facts(api, repository):
     """GitHub's record of a repository named in the settings or an entry, or an error that says what to do."""
     try:
@@ -684,10 +692,10 @@ def collect(api, config, previous=None):
     )
     sources = config["repositories"]
     excluded_refs = set(config["exclude"])
-    refs_in_entries, hidden_refs = set(), set(excluded_refs)
+    refs_in_entries, refs_in_hidden_entries = set(), set()
     for entry in config["entries"]:
         if entry_subject(entry) in excluded_refs:
-            hidden_refs |= entry_refs(entry)
+            refs_in_hidden_entries |= entry_refs(entry)
         else:
             refs_in_entries |= entry_refs(entry)
     named_repositories = {source for source in sources if not wildcard_owner(source)}
@@ -749,8 +757,17 @@ def collect(api, config, previous=None):
         "candidates": [],
     }
     previous_repositories = previous.get("repos", {})
-    # Keep which repository a hidden entry is from. Without it, a new one of the same name would pass for it later.
-    for repository in {ref_parts(ref)[0] for ref in hidden_refs} & previous_repositories.keys():
+    in_hidden_entries = {ref_parts(ref)[0] for ref in refs_in_hidden_entries}
+    hidden_repositories = in_hidden_entries | {ref_parts(ref)[0] for ref in excluded_refs}
+    for repository in sorted(hidden_repositories & previous_repositories.keys()):
+        if repository in facts_by_repository:
+            continue
+        if repository not in in_hidden_entries and not is_public(api, repository):
+            # Whatever FixLog found by itself in a repository leaves the log when it turns private, also if it is hidden.
+            for issue in [ref for ref in hidden_credits if ref_parts(ref)[0] == repository]:
+                del hidden_credits[issue]
+            continue
+        # Keep which repository a hidden entry is from. Without it, a new one of the same name would pass for it later.
         saved_facts = previous_repositories[repository]
         snapshot["repos"][repository] = {name: saved_facts[name] for name in ("id", "fork")}
     for repository, repository_facts in facts_by_repository.items():
