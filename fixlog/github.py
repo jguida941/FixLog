@@ -684,9 +684,11 @@ def collect(api, config, previous=None):
     )
     sources = config["repositories"]
     excluded_refs = set(config["exclude"])
-    refs_in_entries = set()
+    refs_in_entries, hidden_refs = set(), set(excluded_refs)
     for entry in config["entries"]:
-        if entry_subject(entry) not in excluded_refs:
+        if entry_subject(entry) in excluded_refs:
+            hidden_refs |= entry_refs(entry)
+        else:
             refs_in_entries |= entry_refs(entry)
     named_repositories = {source for source in sources if not wildcard_owner(source)}
     named_repositories |= {ref_parts(ref)[0] for ref in refs_in_entries}
@@ -713,9 +715,13 @@ def collect(api, config, previous=None):
             ):
                 found_refs.add(commit)
                 possible_links[issue][commit] = True
-    # Earlier credit is a reason to look again, not permission to keep it.
-    previous_credits = previous.get("auto", {})
-    for issue, credit in previous_credits.items():
+    # Earlier credit is a reason to look again, not permission to keep it. A hidden one waits until it is shown again.
+    previous_credits, hidden_credits = {}, {}
+    for issue, credit in {**previous.get("hidden_credits", {}), **previous.get("auto", {})}.items():
+        if issue in excluded_refs or credit["ref"] in excluded_refs:
+            hidden_credits[issue] = {name: credit[name] for name in credit.keys() - {"title"}}
+            continue
+        previous_credits[issue] = credit
         if "comment_id" in credit:
             possible_links[issue].setdefault(credit["ref"], False)
         else:
@@ -737,6 +743,10 @@ def collect(api, config, previous=None):
         "candidates": [],
     }
     previous_repositories = previous.get("repos", {})
+    # Keep which repository a hidden entry is from. Without it, a new one of the same name would pass for it later.
+    for repository in {ref_parts(ref)[0] for ref in hidden_refs} & previous_repositories.keys():
+        saved_facts = previous_repositories[repository]
+        snapshot["repos"][repository] = {name: saved_facts[name] for name in ("id", "fork")}
     for repository, repository_facts in facts_by_repository.items():
         need(
             repository not in previous_repositories
@@ -812,6 +822,8 @@ def collect(api, config, previous=None):
                 credit["title"] = title
     if credits:
         snapshot["auto"] = credits
+    if hidden_credits:
+        snapshot["hidden_credits"] = hidden_credits
     if suggestions:
         snapshot["suggestions"] = suggestions
     for repository, first_facts in facts_by_repository.items():

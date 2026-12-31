@@ -122,6 +122,16 @@ class MaintainerLinks(unittest.TestCase):
             self.assertNotIn("FIXLOG_GITHUB_TOKEN", self.cli("sync"))
             self.assert_report(json.loads(self.outputs()[0]))
 
+    def test_it_comes_back_after_it_was_hidden_also_if_since_moved_past_it(self):
+        self.observe()
+        self.config["since"] = "2026-02-01"
+        self.save()
+        self.assert_report(self.observe())
+        self.cli("exclude", ISSUE)
+        self.assertNotIn("auto", self.observe())
+        self.cli("exclude", ISSUE, "--undo")
+        self.assert_report(self.observe())
+
     def test_it_can_be_left_out_like_any_fix_if_others_wrote_every_commit(self):
         self.config["skip_if_all_commits_by_others"] = True
         self.save()

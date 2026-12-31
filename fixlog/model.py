@@ -531,7 +531,16 @@ def validate_snapshot(snapshot, *, before_sync=False):
     need_fields(
         snapshot,
         ("version", "user", "repos", "items", "candidates"),
-        ("user_id", "verified", "auto", "suggestions", "checked", "counted", "workflow"),
+        (
+            "user_id",
+            "verified",
+            "auto",
+            "hidden_credits",
+            "suggestions",
+            "checked",
+            "counted",
+            "workflow",
+        ),
     )
     need("checked" not in snapshot or is_date(snapshot["checked"]), "Invalid recorded check date.")
     user_id = snapshot.get("user_id")
@@ -588,7 +597,19 @@ def validate_snapshot(snapshot, *, before_sync=False):
         isinstance(credits, dict) and isinstance(suggestions, list), "Malformed discovery records."
     )
     for issue, credit in credits.items():
-        validate_credit(issue, credit, snapshot)
+        validate_credit(issue, credit, repositories, optional_fields=("title",))
+        change_facts, issue_facts = items.get(credit["ref"], {}), items.get(issue, {})
+        need(
+            change_facts.get("own") is True
+            and change_facts.get("state") in STATES_ON_DEFAULT_BRANCH
+            and issue_facts.get("state") == "closed"
+            and change_facts.get("sha") == credit["revision"],
+            "Invalid recorded closure binding.",
+        )
+    hidden_credits = snapshot.get("hidden_credits", {})
+    need(isinstance(hidden_credits, dict), "Malformed discovery records.")
+    for issue, credit in hidden_credits.items():
+        validate_credit(issue, credit, repositories)
     suggested_links = set()
     for suggestion in suggestions:
         need_fields(suggestion, ("issue", "ref"))
@@ -643,27 +664,22 @@ def validate_facts(ref, facts, snapshot, before_sync):
     )
 
 
-def validate_credit(issue, credit, snapshot):
-    """Check that the records themselves support a credit that FixLog gave without the user."""
-    repositories, items = snapshot["repos"], snapshot["items"]
+def validate_credit(issue, credit, repositories, optional_fields=()):
+    """Check a credit that FixLog gave without the user, apart from what the records say of its issue and its change."""
     repository, _, _ = ref_parts(need_tracked_ref(issue, repositories, "#"))
     comes_from_comment = isinstance(credit, dict) and "comment_id" in credit
     need_fields(
         credit,
         ("ref", "revision", "event_id", "comment_id" if comes_from_comment else "bug_label"),
-        ("title",),
+        optional_fields,
     )
     need("title" not in credit or is_printable_line(credit["title"]), "Invalid saved issue title.")
     change = need_tracked_ref(credit["ref"], repositories, "!" if comes_from_comment else "!@")
-    change_facts, issue_facts = items.get(change, {}), items.get(issue, {})
     need(
         ref_parts(change)[0] == repository
         and not repositories[repository]["fork"]
-        and change_facts.get("own") is True
-        and change_facts.get("state") in STATES_ON_DEFAULT_BRANCH
-        and issue_facts.get("state") == "closed"
         and isinstance(credit["revision"], str)
-        and change_facts.get("sha") == credit["revision"]
+        and SHA_PATTERN.fullmatch(credit["revision"])
         and type(credit["event_id"]) is int
         and credit["event_id"] > 0,
         "Invalid recorded closure binding.",
