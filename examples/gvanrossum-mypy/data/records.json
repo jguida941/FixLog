@@ -1,0 +1,2417 @@
+{
+  "auto": {
+    "python/mypy#1245": {
+      "bug_label": "bug",
+      "event_id": 643596090,
+      "ref": "python/mypy!1445",
+      "revision": "a9d61faebc4f878524d5b302e34807957dc2d253",
+      "title": "AttributeError: 'MypyFile' object has no attribute 'type'"
+    },
+    "python/mypy#1255": {
+      "bug_label": "bug",
+      "event_id": 643624190,
+      "ref": "python/mypy!1446",
+      "revision": "edf9954d0a0bbd9b6995ca4810433bddc4026324",
+      "title": "Error message without line number: Signatures of \"__rxxx__\" of \"Class\" and \"__xxx__\" of \"Base\" are unsafely overlapping"
+    },
+    "python/mypy#1269": {
+      "bug_label": "bug",
+      "event_id": 643596098,
+      "ref": "python/mypy!1445",
+      "revision": "a9d61faebc4f878524d5b302e34807957dc2d253",
+      "title": "Internal error on overloaded __getitem__"
+    },
+    "python/mypy#1334": {
+      "bug_label": "bug",
+      "event_id": 638353616,
+      "ref": "python/mypy!1415",
+      "revision": "432f70642177f91354b8ffd7df67f19e3ee6b6b7",
+      "title": "Don't report errors inside unannotated functions"
+    },
+    "python/mypy#1357": {
+      "bug_label": "bug",
+      "event_id": 621672913,
+      "ref": "python/mypy!1359",
+      "revision": "1423a54c49868c55064e3cd1eab4743bbad09a26",
+      "title": "unknown variable not caught in `dict` constructor"
+    },
+    "python/mypy#1360": {
+      "bug_label": "bug",
+      "event_id": 623118808,
+      "ref": "python/mypy!1361",
+      "revision": "ac193cf9ddffb1bb00b2b3bea7cc1fd2b6f9a336",
+      "title": "Incorrect type inferred for **dict(iterable)"
+    },
+    "python/mypy#1363": {
+      "bug_label": "bug",
+      "event_id": 626065090,
+      "ref": "python/mypy!1365",
+      "revision": "27ab64494691bc7369502b3b48e354f4a751c7bd",
+      "title": "Dict constructor with unknown base class"
+    },
+    "python/mypy#1381": {
+      "bug_label": "bug",
+      "event_id": 951858257,
+      "ref": "python/mypy!2812",
+      "revision": "b4492b74055d25c449dee4dfadbad968d9505b93",
+      "title": "mypy interprets variable as a type during Enum indexing"
+    },
+    "python/mypy#1421": {
+      "bug_label": "bug",
+      "event_id": 645753599,
+      "ref": "python/mypy!1452",
+      "revision": "eefab5b8035dcff1947636395cfd433f5714fd2f",
+      "title": "Crash in --py2 mode when returning sorted(x, key=lambda (a, b): ...)"
+    },
+    "python/mypy#1434": {
+      "bug_label": "bug",
+      "event_id": 640279326,
+      "ref": "python/mypy!1439",
+      "revision": "26d57430e41a56697551cfa4e3c45a08e3e068d8",
+      "title": "Check for redefinition of function uses contravariance in return type instead of covariance"
+    },
+    "python/mypy#1513": {
+      "bug_label": "bug",
+      "event_id": 666551949,
+      "ref": "python/mypy!1556",
+      "revision": "e9379d857b758846c66c39b85640a214b94792da",
+      "title": "mypy fails importing my package with --silent-imports and -p"
+    },
+    "python/mypy#1531": {
+      "bug_label": "bug",
+      "event_id": 660601370,
+      "ref": "python/mypy!1532",
+      "revision": "780c3c43e9dac7631fb7870c7e5b41dc75f9bc99",
+      "title": "Mypy gets confused between Process and process"
+    },
+    "python/mypy#1722": {
+      "bug_label": "bug",
+      "event_id": 739775791,
+      "ref": "python/mypy!1953",
+      "revision": "da0576e39e7f2db9c34264eede2d47480468cf6a",
+      "title": "Crash on starred expression (*expr within a list expression)"
+    },
+    "python/mypy#1926": {
+      "bug_label": "bug",
+      "event_id": 732087820,
+      "ref": "python/mypy!1928",
+      "revision": "aeea17a97845508cf6e943675d3b65a3f79a7617"
+    },
+    "python/mypy#2052": {
+      "bug_label": "bug",
+      "event_id": 895445682,
+      "ref": "python/mypy@76fa0b935a523022b4ca10df8f2e6d24b596cd52",
+      "revision": "76fa0b935a523022b4ca10df8f2e6d24b596cd52",
+      "title": "Error importing submodule from __init__.py"
+    },
+    "python/mypy#2146": {
+      "bug_label": "bug",
+      "event_id": 792448457,
+      "ref": "python/mypy!2147",
+      "revision": "b116b6844a40d57eac23e5254b221aa79ea69094",
+      "title": "Invalid type comment in Python 2 may crash with fast parser"
+    },
+    "python/mypy#2244": {
+      "bug_label": "bug",
+      "event_id": 823267499,
+      "ref": "python/mypy!2249",
+      "revision": "c7ef72d8d0d20f9bfef48c4e765e383186cdd406",
+      "title": "Crash on unpacking after invalid base class"
+    },
+    "python/mypy#2345": {
+      "bug_label": "bug",
+      "event_id": 839206416,
+      "ref": "python/mypy!2355",
+      "revision": "14bfe0e470018e4f46fbf2053906b7f8837944c5",
+      "title": "Bug when running mypy on a sigle file (with per-file settings in the config)"
+    },
+    "python/mypy#2432": {
+      "bug_label": "bug",
+      "event_id": 854945940,
+      "ref": "python/mypy!2433",
+      "revision": "bb82acce4834d73478b66eda7a87c7ad621801a0",
+      "title": "Unable to pass in an Exception Type as a parameter"
+    },
+    "python/mypy#287": {
+      "bug_label": "bug",
+      "event_id": 789741941,
+      "ref": "python/mypy!2132",
+      "revision": "a0e76ce773904b77114c45628c17af259eeb4f1e",
+      "title": "Don't truncate Tuple, Union, and generic types in error messages"
+    },
+    "python/mypy#3808": {
+      "bug_label": "bug",
+      "event_id": 1207076368,
+      "ref": "python/mypy!3815",
+      "revision": "fc9fa61376a3904423cc436cf3b5ec56b18e7329",
+      "title": "\"yield from f()\" infers wrong type for type variable"
+    },
+    "python/mypy#4135": {
+      "bug_label": "bug",
+      "event_id": 1379227570,
+      "ref": "python/mypy!4331",
+      "revision": "01de89f5aa2daee0c0e46e221e2ddb94b219ea61",
+      "title": "Slow incremental run when single module has errors"
+    },
+    "python/mypy#4270": {
+      "bug_label": "bug",
+      "event_id": 1353133723,
+      "ref": "python/mypy!4275",
+      "revision": "cdbc7db7553edeb12649b5e6777b7ff2ddcdb6f7",
+      "title": "Covariance error inferred for lambda has no associated line number"
+    },
+    "python/mypy#4474": {
+      "bug_label": "bug",
+      "event_id": 1430861796,
+      "ref": "python/mypy!4481",
+      "revision": "d52cf49df2ed66429c4e3460cdb35dd8897af441",
+      "title": "Errors due to disallow_any_expr not always reported in incremental mode"
+    },
+    "python/mypy#5758": {
+      "bug_label": "bug",
+      "event_id": 1898831135,
+      "ref": "python/mypy!5762",
+      "revision": "725247bcfd2f0901978667dbc496de6c938df20a",
+      "title": "Importing types from namespace packages emits false positives without `from ... import ...`"
+    },
+    "python/mypy#5784": {
+      "bug_label": "bug",
+      "event_id": 1902354097,
+      "ref": "python/mypy@4acd48e5cd2a38ac9f6b57dcd9a41b0551cf53a6",
+      "revision": "4acd48e5cd2a38ac9f6b57dcd9a41b0551cf53a6",
+      "title": "No such file or directory for C module"
+    },
+    "python/mypy#5957": {
+      "bug_label": "bug",
+      "event_id": 2343692391,
+      "ref": "python/mypy!6829",
+      "revision": "4cf0471cb8ca703e03d2a8a026302813706957b5",
+      "title": "Unused section warning with warn_unused_configs and cache"
+    },
+    "python/mypy#974": {
+      "bug_label": "bug",
+      "event_id": 645752942,
+      "ref": "python/mypy!1451",
+      "revision": "fa70fc56a1d9c094426291effe73862a95b76508",
+      "title": "error with double tuple assignment"
+    }
+  },
+  "candidates": [
+    "python/mypy!1034",
+    "python/mypy!1035",
+    "python/mypy!1039",
+    "python/mypy!1048",
+    "python/mypy!1064",
+    "python/mypy!1068",
+    "python/mypy!1077",
+    "python/mypy!1078",
+    "python/mypy!1084",
+    "python/mypy!1085",
+    "python/mypy!1086",
+    "python/mypy!1088",
+    "python/mypy!1089",
+    "python/mypy!1090",
+    "python/mypy!1091",
+    "python/mypy!1092",
+    "python/mypy!1100",
+    "python/mypy!1108",
+    "python/mypy!1109",
+    "python/mypy!1118",
+    "python/mypy!1120",
+    "python/mypy!1122",
+    "python/mypy!1124",
+    "python/mypy!1130",
+    "python/mypy!1131",
+    "python/mypy!1133",
+    "python/mypy!1162",
+    "python/mypy!1175",
+    "python/mypy!1208",
+    "python/mypy!1277",
+    "python/mypy!1290",
+    "python/mypy!1292",
+    "python/mypy!1296",
+    "python/mypy!1302",
+    "python/mypy!1313",
+    "python/mypy!1344",
+    "python/mypy!1347",
+    "python/mypy!1359",
+    "python/mypy!1361",
+    "python/mypy!1365",
+    "python/mypy!1369",
+    "python/mypy!1371",
+    "python/mypy!1372",
+    "python/mypy!1377",
+    "python/mypy!1383",
+    "python/mypy!1384",
+    "python/mypy!1402",
+    "python/mypy!1403",
+    "python/mypy!1413",
+    "python/mypy!1415",
+    "python/mypy!1429",
+    "python/mypy!1431",
+    "python/mypy!1433",
+    "python/mypy!1439",
+    "python/mypy!1445",
+    "python/mypy!1446",
+    "python/mypy!1451",
+    "python/mypy!1452",
+    "python/mypy!1473",
+    "python/mypy!1478",
+    "python/mypy!1479",
+    "python/mypy!1480",
+    "python/mypy!1532",
+    "python/mypy!1536",
+    "python/mypy!1538",
+    "python/mypy!1556",
+    "python/mypy!1569",
+    "python/mypy!1583",
+    "python/mypy!1593",
+    "python/mypy!1646",
+    "python/mypy!1651",
+    "python/mypy!1679",
+    "python/mypy!1697",
+    "python/mypy!1736",
+    "python/mypy!1752",
+    "python/mypy!1756",
+    "python/mypy!1798",
+    "python/mypy!1808",
+    "python/mypy!1814",
+    "python/mypy!1818",
+    "python/mypy!1827",
+    "python/mypy!1834",
+    "python/mypy!1845",
+    "python/mypy!1849",
+    "python/mypy!1856",
+    "python/mypy!1878",
+    "python/mypy!1880",
+    "python/mypy!1891",
+    "python/mypy!1893",
+    "python/mypy!1894",
+    "python/mypy!1922",
+    "python/mypy!1928",
+    "python/mypy!1942",
+    "python/mypy!1946",
+    "python/mypy!1949",
+    "python/mypy!1953",
+    "python/mypy!1960",
+    "python/mypy!1962",
+    "python/mypy!1964",
+    "python/mypy!1976",
+    "python/mypy!1978",
+    "python/mypy!1991",
+    "python/mypy!2006",
+    "python/mypy!2053",
+    "python/mypy!2077",
+    "python/mypy!2132",
+    "python/mypy!2138",
+    "python/mypy!2147",
+    "python/mypy!2148",
+    "python/mypy!2149",
+    "python/mypy!2159",
+    "python/mypy!2161",
+    "python/mypy!2167",
+    "python/mypy!2185",
+    "python/mypy!2186",
+    "python/mypy!2188",
+    "python/mypy!21880",
+    "python/mypy!21881",
+    "python/mypy!2192",
+    "python/mypy!2200",
+    "python/mypy!2202",
+    "python/mypy!2203",
+    "python/mypy!2216",
+    "python/mypy!2217",
+    "python/mypy!2218",
+    "python/mypy!2237",
+    "python/mypy!2249",
+    "python/mypy!2257",
+    "python/mypy!2264",
+    "python/mypy!2275",
+    "python/mypy!2290",
+    "python/mypy!2326",
+    "python/mypy!2333",
+    "python/mypy!2338",
+    "python/mypy!2340",
+    "python/mypy!2355",
+    "python/mypy!2367",
+    "python/mypy!2368",
+    "python/mypy!2375",
+    "python/mypy!2382",
+    "python/mypy!2387",
+    "python/mypy!2394",
+    "python/mypy!2397",
+    "python/mypy!2414",
+    "python/mypy!2424",
+    "python/mypy!2433",
+    "python/mypy!2434",
+    "python/mypy!2452",
+    "python/mypy!2459",
+    "python/mypy!2504",
+    "python/mypy!2507",
+    "python/mypy!2508",
+    "python/mypy!2513",
+    "python/mypy!2550",
+    "python/mypy!2553",
+    "python/mypy!2555",
+    "python/mypy!2568",
+    "python/mypy!2572",
+    "python/mypy!2573",
+    "python/mypy!2574",
+    "python/mypy!2575",
+    "python/mypy!2577",
+    "python/mypy!2583",
+    "python/mypy!2588",
+    "python/mypy!2606",
+    "python/mypy!2624",
+    "python/mypy!2629",
+    "python/mypy!2658",
+    "python/mypy!2659",
+    "python/mypy!2660",
+    "python/mypy!2664",
+    "python/mypy!2669",
+    "python/mypy!2676",
+    "python/mypy!2763",
+    "python/mypy!2767",
+    "python/mypy!2774",
+    "python/mypy!2781",
+    "python/mypy!2786",
+    "python/mypy!2787",
+    "python/mypy!2790",
+    "python/mypy!2802",
+    "python/mypy!2805",
+    "python/mypy!2812",
+    "python/mypy!2817",
+    "python/mypy!2851",
+    "python/mypy!2864",
+    "python/mypy!2865",
+    "python/mypy!2866",
+    "python/mypy!2923",
+    "python/mypy!2925",
+    "python/mypy!2972",
+    "python/mypy!2975",
+    "python/mypy!2991",
+    "python/mypy!3002",
+    "python/mypy!3008",
+    "python/mypy!3055",
+    "python/mypy!3058",
+    "python/mypy!3076",
+    "python/mypy!3083",
+    "python/mypy!3103",
+    "python/mypy!3130",
+    "python/mypy!3133",
+    "python/mypy!3136",
+    "python/mypy!3159",
+    "python/mypy!3168",
+    "python/mypy!3190",
+    "python/mypy!3201",
+    "python/mypy!3212",
+    "python/mypy!3233",
+    "python/mypy!3237",
+    "python/mypy!3242",
+    "python/mypy!3244",
+    "python/mypy!3255",
+    "python/mypy!3261",
+    "python/mypy!3280",
+    "python/mypy!3288",
+    "python/mypy!3290",
+    "python/mypy!3293",
+    "python/mypy!3302",
+    "python/mypy!3310",
+    "python/mypy!3314",
+    "python/mypy!3330",
+    "python/mypy!3342",
+    "python/mypy!3348",
+    "python/mypy!3359",
+    "python/mypy!3364",
+    "python/mypy!3394",
+    "python/mypy!3422",
+    "python/mypy!3449",
+    "python/mypy!3477",
+    "python/mypy!3479",
+    "python/mypy!3504",
+    "python/mypy!3531",
+    "python/mypy!3545",
+    "python/mypy!3578",
+    "python/mypy!3584",
+    "python/mypy!3586",
+    "python/mypy!3628",
+    "python/mypy!3640",
+    "python/mypy!3641",
+    "python/mypy!3642",
+    "python/mypy!3663",
+    "python/mypy!3676",
+    "python/mypy!3678",
+    "python/mypy!3697",
+    "python/mypy!3708",
+    "python/mypy!3762",
+    "python/mypy!3766",
+    "python/mypy!3778",
+    "python/mypy!3797",
+    "python/mypy!3815",
+    "python/mypy!3865",
+    "python/mypy!3875",
+    "python/mypy!3877",
+    "python/mypy!3900",
+    "python/mypy!3954",
+    "python/mypy!3978",
+    "python/mypy!3979",
+    "python/mypy!4011",
+    "python/mypy!4013",
+    "python/mypy!4021",
+    "python/mypy!4033",
+    "python/mypy!4034",
+    "python/mypy!4035",
+    "python/mypy!4057",
+    "python/mypy!4068",
+    "python/mypy!4086",
+    "python/mypy!4096",
+    "python/mypy!4130",
+    "python/mypy!4169",
+    "python/mypy!4171",
+    "python/mypy!4188",
+    "python/mypy!4199",
+    "python/mypy!4220",
+    "python/mypy!4235",
+    "python/mypy!4246",
+    "python/mypy!4251",
+    "python/mypy!4253",
+    "python/mypy!4255",
+    "python/mypy!4256",
+    "python/mypy!4262",
+    "python/mypy!4275",
+    "python/mypy!4294",
+    "python/mypy!4303",
+    "python/mypy!4308",
+    "python/mypy!4315",
+    "python/mypy!4327",
+    "python/mypy!4331",
+    "python/mypy!4341",
+    "python/mypy!4347",
+    "python/mypy!4352",
+    "python/mypy!4353",
+    "python/mypy!4418",
+    "python/mypy!4459",
+    "python/mypy!4481",
+    "python/mypy!4522",
+    "python/mypy!4556",
+    "python/mypy!4559",
+    "python/mypy!4561",
+    "python/mypy!4626",
+    "python/mypy!4680",
+    "python/mypy!4721",
+    "python/mypy!4759",
+    "python/mypy!4768",
+    "python/mypy!4830",
+    "python/mypy!4833",
+    "python/mypy!4836",
+    "python/mypy!4837",
+    "python/mypy!4866",
+    "python/mypy!4867",
+    "python/mypy!4877",
+    "python/mypy!4879",
+    "python/mypy!4887",
+    "python/mypy!4905",
+    "python/mypy!4908",
+    "python/mypy!4955",
+    "python/mypy!5099",
+    "python/mypy!5180",
+    "python/mypy!5190",
+    "python/mypy!5200",
+    "python/mypy!5201",
+    "python/mypy!5202",
+    "python/mypy!5265",
+    "python/mypy!5298",
+    "python/mypy!5391",
+    "python/mypy!5399",
+    "python/mypy!5549",
+    "python/mypy!5686",
+    "python/mypy!5690",
+    "python/mypy!5691",
+    "python/mypy!5717",
+    "python/mypy!5727",
+    "python/mypy!5729",
+    "python/mypy!5737",
+    "python/mypy!5740",
+    "python/mypy!5742",
+    "python/mypy!5745",
+    "python/mypy!5749",
+    "python/mypy!5762",
+    "python/mypy!5783",
+    "python/mypy!5785",
+    "python/mypy!5808",
+    "python/mypy!5885",
+    "python/mypy!5894",
+    "python/mypy!5906",
+    "python/mypy!5913",
+    "python/mypy!5920",
+    "python/mypy!5929",
+    "python/mypy!5981",
+    "python/mypy!5985",
+    "python/mypy!5987",
+    "python/mypy!6018",
+    "python/mypy!6078",
+    "python/mypy!6122",
+    "python/mypy!6160",
+    "python/mypy!6206",
+    "python/mypy!6222",
+    "python/mypy!6270",
+    "python/mypy!6307",
+    "python/mypy!6344",
+    "python/mypy!6539",
+    "python/mypy!6540",
+    "python/mypy!6736",
+    "python/mypy!6737",
+    "python/mypy!6738",
+    "python/mypy!6829",
+    "python/mypy!6937",
+    "python/mypy!7010",
+    "python/mypy!7506",
+    "python/mypy!8716",
+    "python/mypy!9247",
+    "python/mypy!9268",
+    "python/mypy!9399",
+    "python/mypy!9414",
+    "python/mypy!9438",
+    "python/mypy!9549",
+    "python/mypy!9865",
+    "python/mypy#1000",
+    "python/mypy#1006",
+    "python/mypy#1007",
+    "python/mypy#1008",
+    "python/mypy#1009",
+    "python/mypy#1010",
+    "python/mypy#1011",
+    "python/mypy#1012",
+    "python/mypy#1016",
+    "python/mypy#1026",
+    "python/mypy#1028",
+    "python/mypy#1029",
+    "python/mypy#1031",
+    "python/mypy#1032",
+    "python/mypy#1033",
+    "python/mypy#1040",
+    "python/mypy#10464",
+    "python/mypy#1047",
+    "python/mypy#1050",
+    "python/mypy#1051",
+    "python/mypy#10520",
+    "python/mypy#1056",
+    "python/mypy#1057",
+    "python/mypy#1059",
+    "python/mypy#1067",
+    "python/mypy#1069",
+    "python/mypy#1070",
+    "python/mypy#1071",
+    "python/mypy#1101",
+    "python/mypy#1102",
+    "python/mypy#1104",
+    "python/mypy#11066",
+    "python/mypy#1111",
+    "python/mypy#1119",
+    "python/mypy#1121",
+    "python/mypy#1123",
+    "python/mypy#1127",
+    "python/mypy#1129",
+    "python/mypy#1140",
+    "python/mypy#11421",
+    "python/mypy#1143",
+    "python/mypy#1168",
+    "python/mypy#1169",
+    "python/mypy#1171",
+    "python/mypy#1184",
+    "python/mypy#1202",
+    "python/mypy#1210",
+    "python/mypy#1211",
+    "python/mypy#1212",
+    "python/mypy#1217",
+    "python/mypy#1222",
+    "python/mypy#1224",
+    "python/mypy#1240",
+    "python/mypy#1254",
+    "python/mypy#1255",
+    "python/mypy#1272",
+    "python/mypy#1281",
+    "python/mypy#1283",
+    "python/mypy#1294",
+    "python/mypy#1301",
+    "python/mypy#1314",
+    "python/mypy#1338",
+    "python/mypy#1345",
+    "python/mypy#1349",
+    "python/mypy#1350",
+    "python/mypy#1351",
+    "python/mypy#1352",
+    "python/mypy#1354",
+    "python/mypy#1355",
+    "python/mypy#1360",
+    "python/mypy#1367",
+    "python/mypy#1370",
+    "python/mypy#1374",
+    "python/mypy#1409",
+    "python/mypy#1411",
+    "python/mypy#1414",
+    "python/mypy#1417",
+    "python/mypy#1420",
+    "python/mypy#1421",
+    "python/mypy#1434",
+    "python/mypy#1440",
+    "python/mypy#1453",
+    "python/mypy#1457",
+    "python/mypy#1476",
+    "python/mypy#1489",
+    "python/mypy#1491",
+    "python/mypy#1501",
+    "python/mypy#1517",
+    "python/mypy#1521",
+    "python/mypy#1523",
+    "python/mypy#1528",
+    "python/mypy#1531",
+    "python/mypy#1533",
+    "python/mypy#1539",
+    "python/mypy#15406",
+    "python/mypy#1555",
+    "python/mypy#1595",
+    "python/mypy#1608",
+    "python/mypy#1617",
+    "python/mypy#1670",
+    "python/mypy#1681",
+    "python/mypy#1683",
+    "python/mypy#1686",
+    "python/mypy#1728",
+    "python/mypy#1784",
+    "python/mypy#1797",
+    "python/mypy#1803",
+    "python/mypy#1817",
+    "python/mypy#1819",
+    "python/mypy#1820",
+    "python/mypy#1821",
+    "python/mypy#1824",
+    "python/mypy#1825",
+    "python/mypy#1826",
+    "python/mypy#1837",
+    "python/mypy#1842",
+    "python/mypy#1843",
+    "python/mypy#1846",
+    "python/mypy#1851",
+    "python/mypy#1855",
+    "python/mypy#1857",
+    "python/mypy#1867",
+    "python/mypy#1873",
+    "python/mypy#1886",
+    "python/mypy#1892",
+    "python/mypy#1910",
+    "python/mypy#1911",
+    "python/mypy#1917",
+    "python/mypy#1933",
+    "python/mypy#1987",
+    "python/mypy#1988",
+    "python/mypy#1990",
+    "python/mypy#1997",
+    "python/mypy#2074",
+    "python/mypy#2115",
+    "python/mypy#2124",
+    "python/mypy#2126",
+    "python/mypy#2133",
+    "python/mypy#2144",
+    "python/mypy#2145",
+    "python/mypy#2146",
+    "python/mypy#2160",
+    "python/mypy#2165",
+    "python/mypy#2174",
+    "python/mypy#2184",
+    "python/mypy#2199",
+    "python/mypy#2213",
+    "python/mypy#2231",
+    "python/mypy#2271",
+    "python/mypy#2306",
+    "python/mypy#2311",
+    "python/mypy#2385",
+    "python/mypy#2401",
+    "python/mypy#2402",
+    "python/mypy#2416",
+    "python/mypy#2483",
+    "python/mypy#2503",
+    "python/mypy#2506",
+    "python/mypy#2509",
+    "python/mypy#2533",
+    "python/mypy#2535",
+    "python/mypy#2545",
+    "python/mypy#2546",
+    "python/mypy#2547",
+    "python/mypy#2558",
+    "python/mypy#2559",
+    "python/mypy#2586",
+    "python/mypy#2631",
+    "python/mypy#2636",
+    "python/mypy#2643",
+    "python/mypy#2644",
+    "python/mypy#2645",
+    "python/mypy#2646",
+    "python/mypy#2647",
+    "python/mypy#2661",
+    "python/mypy#2663",
+    "python/mypy#2674",
+    "python/mypy#2688",
+    "python/mypy#2690",
+    "python/mypy#2725",
+    "python/mypy#2726",
+    "python/mypy#2727",
+    "python/mypy#2728",
+    "python/mypy#2764",
+    "python/mypy#2804",
+    "python/mypy#2823",
+    "python/mypy#2824",
+    "python/mypy#285",
+    "python/mypy#286",
+    "python/mypy#2867",
+    "python/mypy#287",
+    "python/mypy#2924",
+    "python/mypy#3001",
+    "python/mypy#3009",
+    "python/mypy#3010",
+    "python/mypy#302",
+    "python/mypy#303",
+    "python/mypy#3045",
+    "python/mypy#306",
+    "python/mypy#307",
+    "python/mypy#3078",
+    "python/mypy#308",
+    "python/mypy#309",
+    "python/mypy#310",
+    "python/mypy#311",
+    "python/mypy#312",
+    "python/mypy#3127",
+    "python/mypy#313",
+    "python/mypy#3192",
+    "python/mypy#3195",
+    "python/mypy#3214",
+    "python/mypy#3215",
+    "python/mypy#3231",
+    "python/mypy#3232",
+    "python/mypy#3236",
+    "python/mypy#3238",
+    "python/mypy#3259",
+    "python/mypy#3281",
+    "python/mypy#3311",
+    "python/mypy#3329",
+    "python/mypy#3335",
+    "python/mypy#3355",
+    "python/mypy#3365",
+    "python/mypy#3366",
+    "python/mypy#3403",
+    "python/mypy#3464",
+    "python/mypy#3522",
+    "python/mypy#3535",
+    "python/mypy#3543",
+    "python/mypy#3577",
+    "python/mypy#3621",
+    "python/mypy#3675",
+    "python/mypy#3713",
+    "python/mypy#3732",
+    "python/mypy#375",
+    "python/mypy#382",
+    "python/mypy#3864",
+    "python/mypy#3876",
+    "python/mypy#3975",
+    "python/mypy#3985",
+    "python/mypy#3986",
+    "python/mypy#4009",
+    "python/mypy#4018",
+    "python/mypy#4058",
+    "python/mypy#4088",
+    "python/mypy#4094",
+    "python/mypy#4119",
+    "python/mypy#4161",
+    "python/mypy#4166",
+    "python/mypy#4192",
+    "python/mypy#4193",
+    "python/mypy#4194",
+    "python/mypy#4195",
+    "python/mypy#4196",
+    "python/mypy#4198",
+    "python/mypy#4205",
+    "python/mypy#4208",
+    "python/mypy#4252",
+    "python/mypy#4287",
+    "python/mypy#4289",
+    "python/mypy#4346",
+    "python/mypy#4348",
+    "python/mypy#4365",
+    "python/mypy#4368",
+    "python/mypy#4373",
+    "python/mypy#4376",
+    "python/mypy#4431",
+    "python/mypy#4458",
+    "python/mypy#4472",
+    "python/mypy#4474",
+    "python/mypy#4475",
+    "python/mypy#4521",
+    "python/mypy#4549",
+    "python/mypy#4562",
+    "python/mypy#4579",
+    "python/mypy#4580",
+    "python/mypy#4620",
+    "python/mypy#4661",
+    "python/mypy#4663",
+    "python/mypy#4702",
+    "python/mypy#4714",
+    "python/mypy#4839",
+    "python/mypy#4945",
+    "python/mypy#4990",
+    "python/mypy#5155",
+    "python/mypy#5204",
+    "python/mypy#5210",
+    "python/mypy#5241",
+    "python/mypy#5288",
+    "python/mypy#5308",
+    "python/mypy#539",
+    "python/mypy#540",
+    "python/mypy#5409",
+    "python/mypy#545",
+    "python/mypy#551",
+    "python/mypy#5557",
+    "python/mypy#5630",
+    "python/mypy#5728",
+    "python/mypy#573",
+    "python/mypy#574",
+    "python/mypy#5741",
+    "python/mypy#5747",
+    "python/mypy#5759",
+    "python/mypy#5767",
+    "python/mypy#5807",
+    "python/mypy#5815",
+    "python/mypy#5851",
+    "python/mypy#5883",
+    "python/mypy#5884",
+    "python/mypy#5961",
+    "python/mypy#621",
+    "python/mypy#6271",
+    "python/mypy#6545",
+    "python/mypy#6564",
+    "python/mypy#6571",
+    "python/mypy#6578",
+    "python/mypy#6797",
+    "python/mypy#6798",
+    "python/mypy#689",
+    "python/mypy#695",
+    "python/mypy#7009",
+    "python/mypy#7039",
+    "python/mypy#7228",
+    "python/mypy#7672",
+    "python/mypy#8321",
+    "python/mypy#8459",
+    "python/mypy#9407",
+    "python/mypy#9522",
+    "python/mypy#982",
+    "python/mypy#991",
+    "python/mypy#9910",
+    "python/mypy#9927",
+    "python/mypy#9928",
+    "python/mypy#998",
+    "python/mypy#999",
+    "python/mypy@0087a6d089b4539f06799b118a1fbf36d530ddb5",
+    "python/mypy@01bb4c1e1b4ef8f096c502ef6512f26a107bb7c3",
+    "python/mypy@01de89f5aa2daee0c0e46e221e2ddb94b219ea61",
+    "python/mypy@034f1484885cee2ede5e85156589360958d59f44",
+    "python/mypy@03a2bb6de646d6874377276302d4c8b331141ad7",
+    "python/mypy@03fbe15f2d9255099e8538ac87d10dda259f1d42",
+    "python/mypy@049c7fb24a80dd76d2feaa1c54639c57013f9e51",
+    "python/mypy@04a2aec9b5c1c8c053a22373855a902b9cb1bbfd",
+    "python/mypy@0548899cfa936438ccfc29a7b041f0443fe77285",
+    "python/mypy@069392a835dc8a05a280eafe9e8de3586b86fca9",
+    "python/mypy@0725333d60a753bc0b7dfd0401de37f3395cc66f",
+    "python/mypy@0802d7fc227ad699d7094c3d4adaff6bebee6ec8",
+    "python/mypy@09b6d4b7e2b7083a2929c8cc43ab827aa6ab404a",
+    "python/mypy@0b19541be33276afbb5fa3c2e8bc0dd06a9ac4d4",
+    "python/mypy@0b824630867efbefcdfd10f20e935334b6aa6c01",
+    "python/mypy@0bee50901495ae65a68006fcd2a5af5df12e515d",
+    "python/mypy@0bee53e0f3a50b4f55158867352560ffbd538dc9",
+    "python/mypy@0c9ed7fe0a25d949cc09a2fb693e764f1e3b5ec5",
+    "python/mypy@0d2c594cd44a5d2afb70d6b6b532083cf9c2cb9a",
+    "python/mypy@0fdec111a0c5dc180a35d88a6e5ff44c235572ef",
+    "python/mypy@0fe13e21f98bd614280c979ddfed4f0dd18960f7",
+    "python/mypy@1059d3cffab8e9e74265a86672d3e89672f81632",
+    "python/mypy@10722b818bd9ca45f0043c6f94ef5c3b7fd0768e",
+    "python/mypy@122aa77c5a9b2861654ceb0d336c92e5122169fc",
+    "python/mypy@125728a547f80ede4ecedc0ff7f890407d309caf",
+    "python/mypy@138f478c79c04ffd6d1ccd557178c03f17843e92",
+    "python/mypy@140161de64707272bbe31542122bed3a94f2b9b8",
+    "python/mypy@1423a54c49868c55064e3cd1eab4743bbad09a26",
+    "python/mypy@14bfe0e470018e4f46fbf2053906b7f8837944c5",
+    "python/mypy@1609c58b131498bfc308a5a97fe0b6c90e1f79b7",
+    "python/mypy@169b2244c101ef9861b6bd79f47b4dcbfaa85238",
+    "python/mypy@18a77cf1749f68b8f19ea893221a563e83ba5902",
+    "python/mypy@18d43250333cb3794af912df39e9f8bd5a046db8",
+    "python/mypy@1a8d326a016b394c9e86c89bcdc803f239ced3e9",
+    "python/mypy@1b56c66c7ed89923ea062808bc7af7910167d315",
+    "python/mypy@1b95f30ca479ac094e785108f8b9f30fb44c6866",
+    "python/mypy@1d1c62dc9885fedb60efb737c007aca4d93c1f37",
+    "python/mypy@1d2a046c149e010816b6bcd5feae49e0ce3b32d2",
+    "python/mypy@1e10491b70e906b156a74037ae3e107f8f69fcc8",
+    "python/mypy@1ede9cfffb42928b604a796c09e7f382c96ca1c2",
+    "python/mypy@1fb67d0402d49ead2aa758e9d1af474804c58025",
+    "python/mypy@1ffa0c6a0164e653f95fab8cb99b51ff23f8ae72",
+    "python/mypy@204e7f64c00412e567993729ba54e7d6ef034a93",
+    "python/mypy@2081eda5ed63fb4a9b73d4ab80234109f94e6519",
+    "python/mypy@20aea6928b7ba5a0e082cd816862744e16143369",
+    "python/mypy@21cd8e2c86569a6cb790b0e48fe729a96cafd91a",
+    "python/mypy@21e160e5310a4c1fc8375558cba4ffdc399dd96c",
+    "python/mypy@226134ac2ac0f87075728dbf218b446e7c4ef740",
+    "python/mypy@22b5ac0669c5d17bba8be74828867c9d3bc5e23c",
+    "python/mypy@22e49cc301f6653edc13b373d8bc557c5e629335",
+    "python/mypy@23d2c678b3dd224e96f9c4784a3fbdd8ef3ca284",
+    "python/mypy@245108cc4e83f0552d98711712494cc4d0ae76e1",
+    "python/mypy@248a8e4fbee4172c0a4ec10da4ee1ce1eb23f0c6",
+    "python/mypy@24c20a8887fffaa94ab2106119b6326056f3afb1",
+    "python/mypy@24c233b2790cbfa87735f613685d92b8c1241dca",
+    "python/mypy@264715e1fdcc9e8df2bbdff1168b68725864c01b",
+    "python/mypy@264dca7bf256a436d170e9b0d3e33e427e84e564",
+    "python/mypy@26d57430e41a56697551cfa4e3c45a08e3e068d8",
+    "python/mypy@27ab64494691bc7369502b3b48e354f4a751c7bd",
+    "python/mypy@280cd60df755f176ed51dc1809e4d9d79bbfed93",
+    "python/mypy@288f31937219c79cbef51ea06fc958ec80d61526",
+    "python/mypy@2a19956a58f2c7fe55ebe3a1274c856aee2423d2",
+    "python/mypy@2b15be3dd2d6387e1c8f1450bcd9acbb174178bb",
+    "python/mypy@2bd11f60f0a0332b4c9537983a6ac7da4416e9ca",
+    "python/mypy@2c2cee1c78f8121b999a9f8703bbcf247bd750dc",
+    "python/mypy@2c9940b5969ce68f9b23988e4107c4bc2ae241cb",
+    "python/mypy@2dbeaf756b0284dc1c53a5d60d66e0bdc5116aed",
+    "python/mypy@2f89c79a5b030343879f2f3c7172f0ad2b00c4de",
+    "python/mypy@2fbb7240d162802777acc3a62ce4c5682dc4419e",
+    "python/mypy@32174f669d3dda3dbdb75bf0e2270281cb6f847d",
+    "python/mypy@340d34eb02c2224913e9de35547e11aae36d6e19",
+    "python/mypy@35a986a2dd65243f64e42df3fbd4dec613af4caf",
+    "python/mypy@35d7ace0560148d763c2c7f385b50a5b232589d1",
+    "python/mypy@35eeebcd81333d89b4e9d29c56bdf0140969725f",
+    "python/mypy@37424d161877a4db0393caba617854910568b3c0",
+    "python/mypy@382062a7dfdb37e3cc67af9b73e322445ee00889",
+    "python/mypy@388be206607e838931183b2a14bf168be55f7911",
+    "python/mypy@38bbe61f74de36204eff8d884543384847c4bdb2",
+    "python/mypy@39c33b9058ea1488e7d6fa42a4cefe7b6a5afac7",
+    "python/mypy@39f924bfb4bb79099bdc56b9c5c8e8eff4c9bd32",
+    "python/mypy@3a17dbdcf25d79cb3045f2bc9c36b3c2ee86d7a2",
+    "python/mypy@3a328cf395265e72780f0307c621350ea3535d5a",
+    "python/mypy@3afb26d907527c2cba2282cdb791dc0437fc442e",
+    "python/mypy@3c311c24323d20bbf7e13084ba16bcb99e8934d7",
+    "python/mypy@3db14517724fa1e49479ef8a22f8e1dbf33bba6e",
+    "python/mypy@3e86de1114b096ec1756865aa3f3680ec2543f50",
+    "python/mypy@3ed73944f2f41f5b6c4a76c36439c44babea844b",
+    "python/mypy@3f19c13a31076ee611295ba670ef1d144c20f5fc",
+    "python/mypy@3f1fbab744a41338af49d7dca9c48e9cbc1ad8c2",
+    "python/mypy@3f2668d95ad96a0846ec23e23dd3db73c0aa370e",
+    "python/mypy@3f5649aaaa31f7d1f452f785b9fb09cb8198d02b",
+    "python/mypy@3fe13a182d8a4ff48b6b768d4cc6e25d0f380e18",
+    "python/mypy@41641a021b17cebe5cbd016fb3e5dc1eb552adb8",
+    "python/mypy@4167eca6f37111964f02481ca2f2dc017a48a85f",
+    "python/mypy@4233f7ad46b02a16ca8a81e6a052369fc8797124",
+    "python/mypy@429fb4d34db748bd542ff72ed1c236af4ebaa0b6",
+    "python/mypy@42a522089c6b418727e143c181128e902acf0908",
+    "python/mypy@42b2faaa9020e95a3c3600b7bfa78410e57c1e4c",
+    "python/mypy@42bb085fd3989d45b353e6ce3607092a9f41300b",
+    "python/mypy@432f70642177f91354b8ffd7df67f19e3ee6b6b7",
+    "python/mypy@449d12ad29e3454ca8dc1cf834ae8d1550d65370",
+    "python/mypy@45018eeca6a1059035511cca21e833428ab9648d",
+    "python/mypy@490a8e69d0e7e13cbc010e1ee6c38ef5c0afdcaf",
+    "python/mypy@4a14b9164a8d6d8e5db352cbc16f265e8d959f33",
+    "python/mypy@4a34623300b946d6ac974e1f01b6c891892e81fd",
+    "python/mypy@4a4c41564d2d135798d1fd1e0663cbf1ee5eee28",
+    "python/mypy@4aad7766a8658b5c5b05e5cb76f5540579d222d3",
+    "python/mypy@4acd48e5cd2a38ac9f6b57dcd9a41b0551cf53a6",
+    "python/mypy@4af9f5df4b4badb798d5aa287e880314873d16c0",
+    "python/mypy@4e5755566f03eab22eb6ae39538e1890b561ef88",
+    "python/mypy@4f2a88d7e41c82d1d36eab9a86745744759dc05e",
+    "python/mypy@4f7dbfc6307ab4bac5f6f5a7b4c96b1e57129eb5",
+    "python/mypy@506113cbd193100d89eb79973b6069e2f6595dbb",
+    "python/mypy@50e3fedd653de6f57ed009b1c7857280dfcd18d8",
+    "python/mypy@50f62159bf691474fb34f5e41ea1a699360f49c0",
+    "python/mypy@5168c2580ff81ba114776936bdeaf5d81812c34a",
+    "python/mypy@51fe653f7e826eba4da65b1215b78804da603dbe",
+    "python/mypy@5252e824454694e29ff38bd7c6712f3879630268",
+    "python/mypy@537cb4176c7181baa3198718c7e3ab4315c5d875",
+    "python/mypy@53d6e24f9b517acb707c660a83119ff5ee683253",
+    "python/mypy@540dc5777af725bfd2bfc7838fd9998c14959393",
+    "python/mypy@5748b2b70bb14853a877e476003af4400c3d5fa1",
+    "python/mypy@57c328028b907e1c3fc302c3fae25e38b1f6a763",
+    "python/mypy@57d3473ae906fe945953b874d3dcb66efb2710ca",
+    "python/mypy@58015b98e070677188ea542679f591181519ec81",
+    "python/mypy@58814ecd4367efc329c71f83ce9e968fd17b501d",
+    "python/mypy@597d02a2452619f7085094670328989653ea3d35",
+    "python/mypy@5ad5b01091f5ad50a9944355a6c5b3b55961cce9",
+    "python/mypy@5cd83197bf4f29b7c8beccaf7dd7639dbb581634",
+    "python/mypy@5d535667e66360325414f566b12fe12fcaba0f69",
+    "python/mypy@5eaeb1f5efd44b2be12fc89b0bd19d8c43826046",
+    "python/mypy@5f7b7f0af24c73bc9dfeaac9bd7b011e4184bb16",
+    "python/mypy@5f8aaf63e7b66a020f91481aeb22c9e9d5f9fdb9",
+    "python/mypy@617903a715be3cf555860d6257cc1747580b6068",
+    "python/mypy@61cf387fc97a108c3501afbc25c1b832812cd3cb",
+    "python/mypy@6256a5d474cbdcf132a29fb8d1afdea7b087a8f1",
+    "python/mypy@62ad163210149148e71422dddc82b5005d7b06e0",
+    "python/mypy@63339e73eb2fb8a21aeb1afd72d16bd31364a0fa",
+    "python/mypy@640b7cf1c155d9dd5af43d29e7f97e78fcca066a",
+    "python/mypy@665a8107064c848268c7132121c45464c3a1ebf2",
+    "python/mypy@67d89b9e7866cb2ea9ec86f5aeed96a1ce395295",
+    "python/mypy@68c6e968e426c12b090b8c04f9d5235c643995c7",
+    "python/mypy@6938e7b6be864a32ea2dd5ad3a44e519871153d4",
+    "python/mypy@694dc0993f23be5d955b8350c3e85f6bdd879406",
+    "python/mypy@69a5a0286e0129a71624001c38c2d4897b594574",
+    "python/mypy@6a956d798c7fad335b9791a816a2000796c0d12f",
+    "python/mypy@6c7e14877db2a9c6089a879b610efe1b82943442",
+    "python/mypy@6cabec8d097c4f009525aaf549eabd4fc73c02d2",
+    "python/mypy@6cea9b0e243ac17ab0cd66ee9c7e6a4c0036faca",
+    "python/mypy@6d75649e1e13152432f79751fa384956148929c1",
+    "python/mypy@6e65c10c23fda0ec3a5ed77a6d4790dcb7ee120e",
+    "python/mypy@6f07cb6a2e02446b909846f99817f674675e826e",
+    "python/mypy@6f6297d0016812e8bf67455c99f2f53572973c01",
+    "python/mypy@6f9a35581f6a9eed35ce88c50c25da936896f4fa",
+    "python/mypy@7000085215cf7396bdb1167237afff65af619750",
+    "python/mypy@711fc23f82a0f557218df08c086f454f01056892",
+    "python/mypy@71efcdb29226e1dd76b2fe95982c82588807173b",
+    "python/mypy@725247bcfd2f0901978667dbc496de6c938df20a",
+    "python/mypy@72565f0c5497c270c83682adb7239716c2c76737",
+    "python/mypy@7300f6822fd89d99272467728aab53a7a950cc37",
+    "python/mypy@7411cbe57a4c5c9de807b02b312ddef5c2fe1e89",
+    "python/mypy@746fe01918ffd918c3856ee1bc4dfc5b3cea3525",
+    "python/mypy@75c1c4214990513ddfc856354144b22d8f8548fc",
+    "python/mypy@76fa0b935a523022b4ca10df8f2e6d24b596cd52",
+    "python/mypy@779fa04897c692a4c2a0d261b333b4ec3d43692f",
+    "python/mypy@77f8f9e358d0d7abc29f03647a04411a4084f0f6",
+    "python/mypy@780c3c43e9dac7631fb7870c7e5b41dc75f9bc99",
+    "python/mypy@781caffa5c325b197e2c206a7322e671d2fee442",
+    "python/mypy@78bcea16893029d64dc08b0410ec8d7324076ed8",
+    "python/mypy@791a39e781f64850d1caccce12649ec125423747",
+    "python/mypy@79dc1f0cdaaaf2db0e1232fea33b8954c4f6268f",
+    "python/mypy@79f4a4b5637b6998cf834c8d612d88a2b44cb70a",
+    "python/mypy@7b23106671ee3ce0a84d23078e49dcfb06296929",
+    "python/mypy@7b41e5387841ecae15171ead5eaf6f50da1a5e4e",
+    "python/mypy@7b710ade019c9c2b89c2e216df7df7105ed8a7dd",
+    "python/mypy@7bc8fca8b75ebd66e1cff309645bdaeb756d6174",
+    "python/mypy@7c102f08847c4cf31201596b77b9eaff69f4a2b1",
+    "python/mypy@7c91d402c60e4b5aa491ebf9a5842516574b4014",
+    "python/mypy@7d630b71c1f26ea8ab914c28985769bd9caeb23b",
+    "python/mypy@7d78c1e49a58c011fce2e3d5fbf76fdbe84ec8c3",
+    "python/mypy@7e4ae3b9a60c99b0b2ec2f979178635ecbc15f71",
+    "python/mypy@7f9a7c1c420de3179196b239b8aa94bfe07d917b",
+    "python/mypy@7f9fb9267e96c186f1221849a012ff389d9f0676",
+    "python/mypy@81180744e8aa110fa02a7b89602a86a75a36ef20",
+    "python/mypy@81e2cad13ab61e22563afcea497dae82d76f09ea",
+    "python/mypy@822b6f62167e3494855f6b0d37ed0bd164604c75",
+    "python/mypy@8293f4054dcd139678b76fa6c458efbdbc2a57b0",
+    "python/mypy@839f16af103f15e1cab8f6228ce88377eb22bb2a",
+    "python/mypy@8434c8a2df9b8eb2bdec78ddd387d2d855737420",
+    "python/mypy@847d884beea7e16506b91ffbad32d8441332c7fc",
+    "python/mypy@84ebd45d0f2d530bc39e911b65aeedb6d9bb2dc4",
+    "python/mypy@8555adb91862eebe7ca9f0223df5b937ce7f07d2",
+    "python/mypy@869044189f8b49715d1bfc2d9a266c165e606d5c",
+    "python/mypy@86974b199da6653e788710ea7762f319563f1ead",
+    "python/mypy@871f217a228f2bcd4a95f36273a20ae78e5d62a5",
+    "python/mypy@88062da8836dd9bd1c6c2d72f3d57d39f8f704f4",
+    "python/mypy@8a5f4634a72245b2ea63f4a2a68886c5a7629ae5",
+    "python/mypy@8b7eea9ce30fa7662528ec389d0fe94ad27271ce",
+    "python/mypy@8bd292ccc0795617b854db16d5aab6a1e0b4a935",
+    "python/mypy@8c4ba5f4aa8a50348c6ccd72f9f2090ed554c58f",
+    "python/mypy@8cd9dbec08a371222a89570dde02bb521c33a635",
+    "python/mypy@8e506d28eac2639eab7d7d4db8421f341e029ed0",
+    "python/mypy@8ec423519dd8921796611b29a0d67e606ecfe24e",
+    "python/mypy@8ed2f9a05ae2ed35c28986be44fe9a17e0177d62",
+    "python/mypy@8facb829808a1e24ea33aca93dd0601b1c7ca394",
+    "python/mypy@90511565fdcefbb5f108036e3e8ed9769ed1b9a2",
+    "python/mypy@9066b1cc980f12f755ad46ef740d728e094abda8",
+    "python/mypy@91faa267c4fac3c9629c37f8b47e968007a8918c",
+    "python/mypy@92f28bae696d4726cf2ecb747000e9211c466a26",
+    "python/mypy@92fad7a880f9d4e2d968df1b7ad2d012fb991aac",
+    "python/mypy@93c0c40998aa24265813d2f8c59ffdd99c642908",
+    "python/mypy@9624b5467f74f4dfbe80549bfd797b912897873a",
+    "python/mypy@96f33a70c6183a1247f99874b9d24f155d3e3700",
+    "python/mypy@9779e1877830f110fa8136b449488dae0ee567f6",
+    "python/mypy@9912b45371795e1d482a53308690b1e90731288a",
+    "python/mypy@9981bccd47789cedfb8f4fa0a44b4f11a52125f2",
+    "python/mypy@9a2352d71aba1dafb891672ae08c199043270ce6",
+    "python/mypy@9a92899e7c8416d43196d8bf424e7e2d86f27f0d",
+    "python/mypy@9b4a9080aae70a4dbfaf8a159461009cf2d0dc84",
+    "python/mypy@9c40e56ade9ee8553b3474dfc961ee15ce97b651",
+    "python/mypy@9d038469d80e36057c77e0a8a18831f829778f9d",
+    "python/mypy@9e402e217fbd9f432e30565f0d8c7dae0872ee69",
+    "python/mypy@9f53917bf233b92917ccda0a6dc04aa841681c07",
+    "python/mypy@a0e76ce773904b77114c45628c17af259eeb4f1e",
+    "python/mypy@a207754a7e426359812c7ae490ea13c979762b51",
+    "python/mypy@a3a25eb61d3da8fdbaa0ecd75c39007b6ef04070",
+    "python/mypy@a4e36e8cd6a1130e451a12b07906ed21590c1d6c",
+    "python/mypy@a9d61faebc4f878524d5b302e34807957dc2d253",
+    "python/mypy@a9fac0ba85835d4fc45c412168384583ad2a6c5c",
+    "python/mypy@aaa98208b109fe06feae3ce8efbd9c8332a280d4",
+    "python/mypy@abd293b5928e331f021e51dfb25415516a101bf0",
+    "python/mypy@ad2b32e2372f510b9b14e2ed4a1f952fa9253bdb",
+    "python/mypy@ad323e25ac68153b18997475430b3abca066bbfc",
+    "python/mypy@ad5b302bdceb7801a34ad9903801798b65013d90",
+    "python/mypy@ad6dd4ed6923a5eb6227fc9bfcb8e30a5e0fde53",
+    "python/mypy@add0ea59a239e9b6925e76351ebdf1ed3ed27959",
+    "python/mypy@ae374af9c3f79c8f8c077687dde5ba30f742d8d8",
+    "python/mypy@aeea17a97845508cf6e943675d3b65a3f79a7617",
+    "python/mypy@af7e8346b42cda523634785c3c7b2769a3619982",
+    "python/mypy@afb44314ae16862e2cccd22bfb8e1d4a24b860f9",
+    "python/mypy@afbcf26e3b6a0ccb93afafbd743a7c3e9919b4d9",
+    "python/mypy@b0319aff582d918ec6e5a3bf69860a958eb31261",
+    "python/mypy@b073eaad2f6a251cd18c20f4c8c73c06eae77d20",
+    "python/mypy@b116b6844a40d57eac23e5254b221aa79ea69094",
+    "python/mypy@b39b1d73bfa878846ed9deeaed7ae9c85740373c",
+    "python/mypy@b4492b74055d25c449dee4dfadbad968d9505b93",
+    "python/mypy@b45e8eaec01e16e406293cd0b0d83cf1c739b0df",
+    "python/mypy@b4b0c1c70670c3064f690665af4d71f447ba00be",
+    "python/mypy@b4ec38707039876e22165bf6195705a00c27f579",
+    "python/mypy@b5c5a0ea74d1806cb5193f48452493c15021ae8e",
+    "python/mypy@b683245a8d0f281e654204c9f1de679687bc60b7",
+    "python/mypy@b6ec28b58d08fc8c2bac5f62e0304d6eaad83b36",
+    "python/mypy@b78b621d8cbc1455d93842ebe6f91db2a686077b",
+    "python/mypy@b79d334370f2f420e68f2bc8e2b55c92323a9ac2",
+    "python/mypy@b811c8a3ab16485db0fd188f935d17f9d9ca40cb",
+    "python/mypy@b9222664310f579daf52385d248d0977aac9d2fe",
+    "python/mypy@b96a509c9ac6e82e2cc1046a1103bd86a8c0c6e2",
+    "python/mypy@b98ebf009e8a4826a3e20fb5c88f73248032d0c7",
+    "python/mypy@b993693e4fd90fd82c9f5e92d36eb34309447333",
+    "python/mypy@bab5fb693c653bfca7d87fb1198c2f684485d113",
+    "python/mypy@bb09a4b9505eafc0bc6c89a7e157cad4782266ee",
+    "python/mypy@bb82acce4834d73478b66eda7a87c7ad621801a0",
+    "python/mypy@bb90805dbe5c172a293ae184c45534fd505fdb51",
+    "python/mypy@bc7a61262695ef21a333895437ce5e307f38f58d",
+    "python/mypy@bdc56042c8392e9ee6e466883b345d8da99a82c9",
+    "python/mypy@bf298fb8fdcba2a42687fa62469c22ab91adba1c",
+    "python/mypy@bfedd4ae25e0a2d647a9ccb8cf684d42fdfede8b",
+    "python/mypy@c1e96f553cdfb264905a55e96d797a1872ddbcf9",
+    "python/mypy@c284e95d58dff7479b340d30c173914a3006df42",
+    "python/mypy@c388e54600b878707cef68d1560e31bc859de54a",
+    "python/mypy@c446d21d7939ef47979bdcb60684b4feb63ef8b5",
+    "python/mypy@c496504473058e4f38a13a057ddec80b1ac591fe",
+    "python/mypy@c6bae482586308d901e1d3ed35d3667b5ee2f3e6",
+    "python/mypy@c6bd0c6c809bb3683e184f8d4142145de80b31c3",
+    "python/mypy@c6c201c391fba5a2322561e1126ce4c7395b0bd7",
+    "python/mypy@c711f62e4af33fa673557216471139c51f08ac8b",
+    "python/mypy@c7ef72d8d0d20f9bfef48c4e765e383186cdd406",
+    "python/mypy@c901b717e770a419232d8732415d7cdd3ea7ea7f",
+    "python/mypy@c9486e8da9fe1e7b70ff2588178ad76a402f2722",
+    "python/mypy@cbb4ba8c31352dd793b1a101b5b834479b630c7c",
+    "python/mypy@cbed319b47b8ad507466a53aa596b404ebb8fb74",
+    "python/mypy@cca6e2fdc874b7538bd1d2ef70daab687b2a0363",
+    "python/mypy@ccdbeabd97df02112186dbdc7c9ac723a683930c",
+    "python/mypy@cd32c1b75b943030c6042a69d1236741f061311a",
+    "python/mypy@cd96f0220934238222645006272f0e63ca0741ff",
+    "python/mypy@cdbc7db7553edeb12649b5e6777b7ff2ddcdb6f7",
+    "python/mypy@ce4f4623eb8d1d5a81e578909d2a895a6346b377",
+    "python/mypy@d0ea1260ccdf864e8cc5950a10cc82ae2019b594",
+    "python/mypy@d1f972afd9e9a6d6002cae2b125908896a104a9a",
+    "python/mypy@d2c04190b8d407476c535f30d07a9f6712e7b12a",
+    "python/mypy@d32db0f402cde17a2a34ecdd51baee017513d42d",
+    "python/mypy@d432240c653bcc6f45906324a0d3560b4e697a83",
+    "python/mypy@d488d6ac8aa455a936e399dd93b4d658051f1a99",
+    "python/mypy@d4a555bfa7016432940f38e2029d03e6bae81f18",
+    "python/mypy@d52cf49df2ed66429c4e3460cdb35dd8897af441",
+    "python/mypy@d5cf72b141ce93108c28864ef084c936964ae152",
+    "python/mypy@d6461e168f269fbbb08c4bab807a291d06adb99a",
+    "python/mypy@d70076b11727ce9a74d75994b9e99d4cf41ef71b",
+    "python/mypy@d84bdea43673133bbbab6c2886d37f406ba6cc38",
+    "python/mypy@d8f5cbcea3eb3cebb2dc6687fdf7eb53714af2c7",
+    "python/mypy@d8f72279344f032e993a3518c667bba813ae041a",
+    "python/mypy@d96b2cf22216a4ad6aa55a5726ee35a3fa38c637",
+    "python/mypy@da0576e39e7f2db9c34264eede2d47480468cf6a",
+    "python/mypy@db5a5abcdbc311dce7b796f9680c98de5ec2a45e",
+    "python/mypy@db96af3899030263bd9d79b0fad004808dde9ef7",
+    "python/mypy@dc15c6bc9a7a6a198aeb85a8b174bb141ce5ec69",
+    "python/mypy@dcb85ea6a50e1e0c981f09e9ba1404d99f574b58",
+    "python/mypy@dcc3b8696f515f82a7f4fef9427ebc0ec45d3596",
+    "python/mypy@dd71ddc356cec0745071069489e72b1886deb3ae",
+    "python/mypy@df4432f28dc4d4afb5453c66041e7c08ca8b84da",
+    "python/mypy@dfb94c14617a7a2f31c5dbba3719173a5c669f4b",
+    "python/mypy@e0151a2633295f74f6bdc0b8093a9512f7d343f1",
+    "python/mypy@e0193eea1811320257ee330b31e5242e87cf57b2",
+    "python/mypy@e03f41dc99383b362f5d97646d9607a91cc1cd00",
+    "python/mypy@e1774a7cf5769ceffabb0ccb49724a8139ef6aed",
+    "python/mypy@e193aedfd5c6c18cf18afb18829795c66f8851e8",
+    "python/mypy@e1fcab8143bfd4bc6e28f47d590493cfc766d63c",
+    "python/mypy@e2c22137d796f0a478cad961c80fdc721318a86a",
+    "python/mypy@e360daee2ed4352fbb183784f12881cb3c21e384",
+    "python/mypy@e4d1dc49091acbf597e60618de5ff4c5443d9c20",
+    "python/mypy@e528f92eeab016d76da7c8a5ff8901247a571ec0",
+    "python/mypy@e5816bc00846167b2b530b84fd9685e8a4bb781d",
+    "python/mypy@e6ba756d8a8337a2c5337864bb028faaa4123623",
+    "python/mypy@e9d1ed7b73be309ea99ba4193bf505cdabe3f0f4",
+    "python/mypy@ea23ac02798d48a865259c8b0ba75329c1ac2d63",
+    "python/mypy@eb16d1d76b43904045e6bb4978765d690a11825a",
+    "python/mypy@ec71e871509602d91fa3ef825f392cb593f353ec",
+    "python/mypy@ecdd4b2e81945d998eb1e1116fb901ff7b63a703",
+    "python/mypy@ed5bf533d75b4a3504b447804ee364e710cc86d0",
+    "python/mypy@ed7d0c00c17b2fade5d9599bcb5c7d8590567df6",
+    "python/mypy@edf9954d0a0bbd9b6995ca4810433bddc4026324",
+    "python/mypy@eec6745843169620f5dfbb6c2d65bf3cddedf6e6",
+    "python/mypy@eef1a157cb23b36fa011ddbc6747ba1606b73376",
+    "python/mypy@eefab5b8035dcff1947636395cfd433f5714fd2f",
+    "python/mypy@f1219476ed09a30d5649f570cc9013b4a1272a4e",
+    "python/mypy@f1fbb1e582e86e3a2aa1ca78af3bc4807e99d069",
+    "python/mypy@f3fb6b4667c5e30b356ea133ce9fb0ed420cb7af",
+    "python/mypy@f4295b6511d2b20085e6fcabeb1d4e51521ed495",
+    "python/mypy@f59a8713df613a331202e4f02fbbc418a6f99628",
+    "python/mypy@f8e106a6b15ede753d694517e2b6afef44d5bb84",
+    "python/mypy@f97c290b3e8a16e43e7d6f871a6b260a361ab3a7",
+    "python/mypy@fa0d06db3c73c368aef5d5c7d13e1698d98ce31a",
+    "python/mypy@fa70fc56a1d9c094426291effe73862a95b76508",
+    "python/mypy@fbd23bfd20df2920f878e9e55e39f4aa71919319",
+    "python/mypy@fc03d438d61adf95e6a1aed6fb9fbdf986a90602",
+    "python/mypy@fc941511c7ebc762c933118e2107fb1c5158d747",
+    "python/mypy@fc9fa61376a3904423cc436cf3b5ec56b18e7329",
+    "python/mypy@fccb06266c72895900b29fb62d468d02ff44a204",
+    "python/mypy@fdc7fccea61be4b800cb9ff2563d64233ae467cf",
+    "python/mypy@fe6fd1a10cd133fd6833ff64a68a27d0641820dc",
+    "python/mypy@ff5ab81e32496daacaa89fd7c5058ae64e74b8e4",
+    "python/mypy@ff8b814a1ce020d8899b4c8f003cc269fe9f194d",
+    "python/mypy@ff9abd8db5de0dd8932167f38a96dacc7e0ec9c4",
+    "python/mypy@fffbe88fc54807c8b10ac40456522ad2faf8d350"
+  ],
+  "checked": "2026-12-31",
+  "counted": [
+    "python/mypy#1245",
+    "python/mypy#1255",
+    "python/mypy#1269",
+    "python/mypy#1334",
+    "python/mypy#1357",
+    "python/mypy#1360",
+    "python/mypy#1363",
+    "python/mypy#1381",
+    "python/mypy#1421",
+    "python/mypy#1434",
+    "python/mypy#1513",
+    "python/mypy#1531",
+    "python/mypy#1722",
+    "python/mypy#1926",
+    "python/mypy#2052",
+    "python/mypy#2146",
+    "python/mypy#2244",
+    "python/mypy#2345",
+    "python/mypy#2432",
+    "python/mypy#287",
+    "python/mypy#3808",
+    "python/mypy#4135",
+    "python/mypy#4270",
+    "python/mypy#4474",
+    "python/mypy#5758",
+    "python/mypy#5784",
+    "python/mypy#5957",
+    "python/mypy#974"
+  ],
+  "items": {
+    "python/mypy!1359": {
+      "author_id": 2894642,
+      "date": "2016-04-10",
+      "own": true,
+      "sha": "1423a54c49868c55064e3cd1eab4743bbad09a26",
+      "state": "merged-default"
+    },
+    "python/mypy!1361": {
+      "author_id": 2894642,
+      "date": "2016-04-11",
+      "own": true,
+      "sha": "ac193cf9ddffb1bb00b2b3bea7cc1fd2b6f9a336",
+      "state": "merged-default"
+    },
+    "python/mypy!1365": {
+      "author_id": 2894642,
+      "date": "2016-04-13",
+      "own": true,
+      "sha": "27ab64494691bc7369502b3b48e354f4a751c7bd",
+      "state": "merged-default"
+    },
+    "python/mypy!1415": {
+      "author_id": 2894642,
+      "date": "2016-04-22",
+      "own": true,
+      "sha": "432f70642177f91354b8ffd7df67f19e3ee6b6b7",
+      "state": "merged-default"
+    },
+    "python/mypy!1439": {
+      "author_id": 2894642,
+      "date": "2016-04-25",
+      "own": true,
+      "sha": "26d57430e41a56697551cfa4e3c45a08e3e068d8",
+      "state": "merged-default"
+    },
+    "python/mypy!1445": {
+      "author_id": 2894642,
+      "date": "2016-04-27",
+      "own": true,
+      "sha": "a9d61faebc4f878524d5b302e34807957dc2d253",
+      "state": "merged-default"
+    },
+    "python/mypy!1446": {
+      "author_id": 2894642,
+      "date": "2016-04-27",
+      "own": true,
+      "sha": "edf9954d0a0bbd9b6995ca4810433bddc4026324",
+      "state": "merged-default"
+    },
+    "python/mypy!1451": {
+      "author_id": 2894642,
+      "date": "2016-04-29",
+      "own": true,
+      "sha": "fa70fc56a1d9c094426291effe73862a95b76508",
+      "state": "merged-default"
+    },
+    "python/mypy!1452": {
+      "author_id": 2894642,
+      "date": "2016-04-29",
+      "own": true,
+      "sha": "eefab5b8035dcff1947636395cfd433f5714fd2f",
+      "state": "merged-default"
+    },
+    "python/mypy!1532": {
+      "author_id": 2894642,
+      "date": "2016-05-14",
+      "own": true,
+      "sha": "780c3c43e9dac7631fb7870c7e5b41dc75f9bc99",
+      "state": "merged-default"
+    },
+    "python/mypy!1556": {
+      "author_id": 2894642,
+      "date": "2016-05-20",
+      "own": true,
+      "sha": "e9379d857b758846c66c39b85640a214b94792da",
+      "state": "merged-default"
+    },
+    "python/mypy!1928": {
+      "author_id": 2894642,
+      "date": "2016-07-22",
+      "own": true,
+      "sha": "aeea17a97845508cf6e943675d3b65a3f79a7617",
+      "state": "merged-default"
+    },
+    "python/mypy!1953": {
+      "author_id": 2894642,
+      "date": "2016-07-29",
+      "own": true,
+      "sha": "da0576e39e7f2db9c34264eede2d47480468cf6a",
+      "state": "merged-default"
+    },
+    "python/mypy!2132": {
+      "author_id": 2894642,
+      "date": "2016-09-14",
+      "own": true,
+      "sha": "a0e76ce773904b77114c45628c17af259eeb4f1e",
+      "state": "merged-default"
+    },
+    "python/mypy!2147": {
+      "author_id": 2894642,
+      "date": "2016-09-16",
+      "own": true,
+      "sha": "b116b6844a40d57eac23e5254b221aa79ea69094",
+      "state": "merged-default"
+    },
+    "python/mypy!2249": {
+      "author_id": 2894642,
+      "date": "2016-10-13",
+      "own": true,
+      "sha": "c7ef72d8d0d20f9bfef48c4e765e383186cdd406",
+      "state": "merged-default"
+    },
+    "python/mypy!2355": {
+      "author_id": 2894642,
+      "date": "2016-10-27",
+      "own": true,
+      "sha": "14bfe0e470018e4f46fbf2053906b7f8837944c5",
+      "state": "merged-default"
+    },
+    "python/mypy!2433": {
+      "author_id": 2894642,
+      "date": "2016-11-10",
+      "own": true,
+      "sha": "bb82acce4834d73478b66eda7a87c7ad621801a0",
+      "state": "merged-default"
+    },
+    "python/mypy!2812": {
+      "author_id": 2894642,
+      "date": "2017-02-07",
+      "own": true,
+      "sha": "b4492b74055d25c449dee4dfadbad968d9505b93",
+      "state": "merged-default"
+    },
+    "python/mypy!3815": {
+      "author_id": 2894642,
+      "date": "2017-08-15",
+      "own": true,
+      "sha": "fc9fa61376a3904423cc436cf3b5ec56b18e7329",
+      "state": "merged-default"
+    },
+    "python/mypy!4275": {
+      "author_id": 2894642,
+      "date": "2017-11-22",
+      "own": true,
+      "sha": "cdbc7db7553edeb12649b5e6777b7ff2ddcdb6f7",
+      "state": "merged-default"
+    },
+    "python/mypy!4331": {
+      "author_id": 2894642,
+      "date": "2017-12-08",
+      "own": true,
+      "sha": "01de89f5aa2daee0c0e46e221e2ddb94b219ea61",
+      "state": "merged-default"
+    },
+    "python/mypy!4481": {
+      "author_id": 2894642,
+      "date": "2018-01-18",
+      "own": true,
+      "sha": "d52cf49df2ed66429c4e3460cdb35dd8897af441",
+      "state": "merged-default"
+    },
+    "python/mypy!5762": {
+      "author_id": 2894642,
+      "date": "2018-10-11",
+      "own": true,
+      "sha": "725247bcfd2f0901978667dbc496de6c938df20a",
+      "state": "merged-default"
+    },
+    "python/mypy!6829": {
+      "author_id": 2894642,
+      "date": "2019-05-15",
+      "own": true,
+      "sha": "4cf0471cb8ca703e03d2a8a026302813706957b5",
+      "state": "merged-default"
+    },
+    "python/mypy#1245": {
+      "author_id": 36209,
+      "date": "2016-04-27",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#1255": {
+      "author_id": 2894642,
+      "date": "2016-04-27",
+      "own": true,
+      "state": "closed"
+    },
+    "python/mypy#1269": {
+      "author_id": 89623,
+      "date": "2016-04-27",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#1334": {
+      "author_id": 28173,
+      "date": "2016-04-22",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#1357": {
+      "author_id": 245905,
+      "date": "2016-04-10",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#1360": {
+      "author_id": 2894642,
+      "date": "2016-04-11",
+      "own": true,
+      "state": "closed"
+    },
+    "python/mypy#1363": {
+      "author_id": 1711285,
+      "date": "2016-04-13",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#1381": {
+      "author_id": 1377186,
+      "date": "2017-02-07",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#1421": {
+      "author_id": 2894642,
+      "date": "2016-04-29",
+      "own": true,
+      "state": "closed"
+    },
+    "python/mypy#1434": {
+      "author_id": 2894642,
+      "date": "2016-04-25",
+      "own": true,
+      "state": "closed"
+    },
+    "python/mypy#1513": {
+      "author_id": 625793,
+      "date": "2016-05-20",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#1531": {
+      "author_id": 2894642,
+      "date": "2016-05-14",
+      "own": true,
+      "state": "closed"
+    },
+    "python/mypy#1722": {
+      "author_id": 12597084,
+      "date": "2016-07-29",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#1926": {
+      "author_id": 1081858,
+      "date": "2016-07-22",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#2052": {
+      "author_id": 808798,
+      "date": "2016-12-15",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#2146": {
+      "author_id": 2894642,
+      "date": "2016-09-16",
+      "own": true,
+      "state": "closed"
+    },
+    "python/mypy#2244": {
+      "author_id": 12005495,
+      "date": "2016-10-13",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#2345": {
+      "author_id": 4096683,
+      "date": "2016-10-27",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#2432": {
+      "author_id": 808798,
+      "date": "2016-11-10",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#287": {
+      "author_id": 2894642,
+      "date": "2016-09-14",
+      "own": true,
+      "state": "closed"
+    },
+    "python/mypy#3808": {
+      "author_id": 41908,
+      "date": "2017-08-15",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#4135": {
+      "author_id": 1107911,
+      "date": "2017-12-08",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#4270": {
+      "author_id": 22892753,
+      "date": "2017-11-22",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#4474": {
+      "author_id": 2894642,
+      "date": "2018-01-18",
+      "own": true,
+      "state": "closed"
+    },
+    "python/mypy#5758": {
+      "author_id": 4066500,
+      "date": "2018-10-11",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#5784": {
+      "author_id": 204106,
+      "date": "2018-10-13",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#5957": {
+      "author_id": 625793,
+      "date": "2019-05-15",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy#974": {
+      "author_id": 379413,
+      "date": "2016-04-29",
+      "own": false,
+      "state": "closed"
+    },
+    "python/mypy@4acd48e5cd2a38ac9f6b57dcd9a41b0551cf53a6": {
+      "author_id": 2894642,
+      "date": "2018-10-13",
+      "own": true,
+      "sha": "4acd48e5cd2a38ac9f6b57dcd9a41b0551cf53a6",
+      "state": "default"
+    },
+    "python/mypy@76fa0b935a523022b4ca10df8f2e6d24b596cd52": {
+      "author_id": 2894642,
+      "date": "2016-12-15",
+      "own": true,
+      "sha": "76fa0b935a523022b4ca10df8f2e6d24b596cd52",
+      "state": "default"
+    }
+  },
+  "repos": {
+    "python/mypy": {
+      "default_tip": "557171cc82f67a3c6d4d4ebecfbdc74ff9122f34",
+      "fork": false,
+      "id": 7053637
+    }
+  },
+  "suggestions": [
+    {
+      "issue": "python/mypy#1008",
+      "ref": "python/mypy!1092"
+    },
+    {
+      "issue": "python/mypy#1033",
+      "ref": "python/mypy!1091"
+    },
+    {
+      "issue": "python/mypy#1047",
+      "ref": "python/mypy!1068"
+    },
+    {
+      "issue": "python/mypy#1049",
+      "ref": "python/mypy!1133"
+    },
+    {
+      "issue": "python/mypy#1051",
+      "ref": "python/mypy!1090"
+    },
+    {
+      "issue": "python/mypy#1051",
+      "ref": "python/mypy!1290"
+    },
+    {
+      "issue": "python/mypy#1080",
+      "ref": "python/mypy!1086"
+    },
+    {
+      "issue": "python/mypy#1081",
+      "ref": "python/mypy!1085"
+    },
+    {
+      "issue": "python/mypy#1082",
+      "ref": "python/mypy!1084"
+    },
+    {
+      "issue": "python/mypy#1095",
+      "ref": "python/mypy!1118"
+    },
+    {
+      "issue": "python/mypy#1095",
+      "ref": "python/mypy@e0193eea1811320257ee330b31e5242e87cf57b2"
+    },
+    {
+      "issue": "python/mypy#1121",
+      "ref": "python/mypy!1122"
+    },
+    {
+      "issue": "python/mypy#1121",
+      "ref": "python/mypy@86974b199da6653e788710ea7762f319563f1ead"
+    },
+    {
+      "issue": "python/mypy#1126",
+      "ref": "python/mypy!1130"
+    },
+    {
+      "issue": "python/mypy#1127",
+      "ref": "python/mypy!1131"
+    },
+    {
+      "issue": "python/mypy#1127",
+      "ref": "python/mypy@5ad5b01091f5ad50a9944355a6c5b3b55961cce9"
+    },
+    {
+      "issue": "python/mypy#1159",
+      "ref": "python/mypy!1162"
+    },
+    {
+      "issue": "python/mypy#1159",
+      "ref": "python/mypy@c9486e8da9fe1e7b70ff2588178ad76a402f2722"
+    },
+    {
+      "issue": "python/mypy#1173",
+      "ref": "python/mypy!1175"
+    },
+    {
+      "issue": "python/mypy#1173",
+      "ref": "python/mypy@869044189f8b49715d1bfc2d9a266c165e606d5c"
+    },
+    {
+      "issue": "python/mypy#1204",
+      "ref": "python/mypy@ce4f4623eb8d1d5a81e578909d2a895a6346b377"
+    },
+    {
+      "issue": "python/mypy#1207",
+      "ref": "python/mypy!1208"
+    },
+    {
+      "issue": "python/mypy#1207",
+      "ref": "python/mypy@9b4a9080aae70a4dbfaf8a159461009cf2d0dc84"
+    },
+    {
+      "issue": "python/mypy#1212",
+      "ref": "python/mypy!1384"
+    },
+    {
+      "issue": "python/mypy#1212",
+      "ref": "python/mypy@b4b0c1c70670c3064f690665af4d71f447ba00be"
+    },
+    {
+      "issue": "python/mypy#1276",
+      "ref": "python/mypy!1277"
+    },
+    {
+      "issue": "python/mypy#1281",
+      "ref": "python/mypy!1296"
+    },
+    {
+      "issue": "python/mypy#1289",
+      "ref": "python/mypy!1429"
+    },
+    {
+      "issue": "python/mypy#1289",
+      "ref": "python/mypy@42b2faaa9020e95a3c3600b7bfa78410e57c1e4c"
+    },
+    {
+      "issue": "python/mypy#1301",
+      "ref": "python/mypy!1302"
+    },
+    {
+      "issue": "python/mypy#1319",
+      "ref": "python/mypy!1344"
+    },
+    {
+      "issue": "python/mypy#1364",
+      "ref": "python/mypy!1372"
+    },
+    {
+      "issue": "python/mypy#1364",
+      "ref": "python/mypy@bfedd4ae25e0a2d647a9ccb8cf684d42fdfede8b"
+    },
+    {
+      "issue": "python/mypy#1367",
+      "ref": "python/mypy!1371"
+    },
+    {
+      "issue": "python/mypy#1380",
+      "ref": "python/mypy!2138"
+    },
+    {
+      "issue": "python/mypy#1380",
+      "ref": "python/mypy@fccb06266c72895900b29fb62d468d02ff44a204"
+    },
+    {
+      "issue": "python/mypy#1411",
+      "ref": "python/mypy!1413"
+    },
+    {
+      "issue": "python/mypy#1411",
+      "ref": "python/mypy@e0151a2633295f74f6bdc0b8093a9512f7d343f1"
+    },
+    {
+      "issue": "python/mypy#1449",
+      "ref": "python/mypy@03fbe15f2d9255099e8538ac87d10dda259f1d42"
+    },
+    {
+      "issue": "python/mypy#1453",
+      "ref": "python/mypy!1946"
+    },
+    {
+      "issue": "python/mypy#1453",
+      "ref": "python/mypy@340d34eb02c2224913e9de35547e11aae36d6e19"
+    },
+    {
+      "issue": "python/mypy#1553",
+      "ref": "python/mypy!1891"
+    },
+    {
+      "issue": "python/mypy#1553",
+      "ref": "python/mypy@1b95f30ca479ac094e785108f8b9f30fb44c6866"
+    },
+    {
+      "issue": "python/mypy#1564",
+      "ref": "python/mypy!1583"
+    },
+    {
+      "issue": "python/mypy#1564",
+      "ref": "python/mypy@9624b5467f74f4dfbe80549bfd797b912897873a"
+    },
+    {
+      "issue": "python/mypy#1645",
+      "ref": "python/mypy!5691"
+    },
+    {
+      "issue": "python/mypy#1645",
+      "ref": "python/mypy@f59a8713df613a331202e4f02fbbc418a6f99628"
+    },
+    {
+      "issue": "python/mypy#1677",
+      "ref": "python/mypy!1679"
+    },
+    {
+      "issue": "python/mypy#1677",
+      "ref": "python/mypy@d6461e168f269fbbb08c4bab807a291d06adb99a"
+    },
+    {
+      "issue": "python/mypy#1733",
+      "ref": "python/mypy!1818"
+    },
+    {
+      "issue": "python/mypy#1747",
+      "ref": "python/mypy!1752"
+    },
+    {
+      "issue": "python/mypy#1747",
+      "ref": "python/mypy@53d6e24f9b517acb707c660a83119ff5ee683253"
+    },
+    {
+      "issue": "python/mypy#1764",
+      "ref": "python/mypy!3364"
+    },
+    {
+      "issue": "python/mypy#1764",
+      "ref": "python/mypy@3f2668d95ad96a0846ec23e23dd3db73c0aa370e"
+    },
+    {
+      "issue": "python/mypy#1800",
+      "ref": "python/mypy!1964"
+    },
+    {
+      "issue": "python/mypy#1800",
+      "ref": "python/mypy@694dc0993f23be5d955b8350c3e85f6bdd879406"
+    },
+    {
+      "issue": "python/mypy#1817",
+      "ref": "python/mypy!1818"
+    },
+    {
+      "issue": "python/mypy#1821",
+      "ref": "python/mypy!1922"
+    },
+    {
+      "issue": "python/mypy#1821",
+      "ref": "python/mypy@a3a25eb61d3da8fdbaa0ecd75c39007b6ef04070"
+    },
+    {
+      "issue": "python/mypy#1832",
+      "ref": "python/mypy!1834"
+    },
+    {
+      "issue": "python/mypy#1832",
+      "ref": "python/mypy@b96a509c9ac6e82e2cc1046a1103bd86a8c0c6e2"
+    },
+    {
+      "issue": "python/mypy#1839",
+      "ref": "python/mypy!2077"
+    },
+    {
+      "issue": "python/mypy#1839",
+      "ref": "python/mypy@245108cc4e83f0552d98711712494cc4d0ae76e1"
+    },
+    {
+      "issue": "python/mypy#1890",
+      "ref": "python/mypy!1893"
+    },
+    {
+      "issue": "python/mypy#1890",
+      "ref": "python/mypy@d488d6ac8aa455a936e399dd93b4d658051f1a99"
+    },
+    {
+      "issue": "python/mypy#1892",
+      "ref": "python/mypy!1964"
+    },
+    {
+      "issue": "python/mypy#1892",
+      "ref": "python/mypy@694dc0993f23be5d955b8350c3e85f6bdd879406"
+    },
+    {
+      "issue": "python/mypy#2028",
+      "ref": "python/mypy!2188"
+    },
+    {
+      "issue": "python/mypy#2133",
+      "ref": "python/mypy!2237"
+    },
+    {
+      "issue": "python/mypy#2133",
+      "ref": "python/mypy@169b2244c101ef9861b6bd79f47b4dcbfaa85238"
+    },
+    {
+      "issue": "python/mypy#21337",
+      "ref": "python/mypy!21880"
+    },
+    {
+      "issue": "python/mypy#21337",
+      "ref": "python/mypy!21881"
+    },
+    {
+      "issue": "python/mypy#2156",
+      "ref": "python/mypy!2159"
+    },
+    {
+      "issue": "python/mypy#2156",
+      "ref": "python/mypy@0087a6d089b4539f06799b118a1fbf36d530ddb5"
+    },
+    {
+      "issue": "python/mypy#2184",
+      "ref": "python/mypy!2185"
+    },
+    {
+      "issue": "python/mypy#2184",
+      "ref": "python/mypy@0d2c594cd44a5d2afb70d6b6b532083cf9c2cb9a"
+    },
+    {
+      "issue": "python/mypy#2212",
+      "ref": "python/mypy@dd71ddc356cec0745071069489e72b1886deb3ae"
+    },
+    {
+      "issue": "python/mypy#2213",
+      "ref": "python/mypy!2217"
+    },
+    {
+      "issue": "python/mypy#2236",
+      "ref": "python/mypy!2367"
+    },
+    {
+      "issue": "python/mypy#2255",
+      "ref": "python/mypy!2257"
+    },
+    {
+      "issue": "python/mypy#2273",
+      "ref": "python/mypy!2275"
+    },
+    {
+      "issue": "python/mypy#2306",
+      "ref": "python/mypy!2805"
+    },
+    {
+      "issue": "python/mypy#2306",
+      "ref": "python/mypy@50f62159bf691474fb34f5e41ea1a699360f49c0"
+    },
+    {
+      "issue": "python/mypy#2372",
+      "ref": "python/mypy!2375"
+    },
+    {
+      "issue": "python/mypy#2372",
+      "ref": "python/mypy@8a5f4634a72245b2ea63f4a2a68886c5a7629ae5"
+    },
+    {
+      "issue": "python/mypy#2451",
+      "ref": "python/mypy@c901b717e770a419232d8732415d7cdd3ea7ea7f"
+    },
+    {
+      "issue": "python/mypy#2506",
+      "ref": "python/mypy!2507"
+    },
+    {
+      "issue": "python/mypy#2506",
+      "ref": "python/mypy@7e4ae3b9a60c99b0b2ec2f979178635ecbc15f71"
+    },
+    {
+      "issue": "python/mypy#2535",
+      "ref": "python/mypy!2553"
+    },
+    {
+      "issue": "python/mypy#2535",
+      "ref": "python/mypy@e193aedfd5c6c18cf18afb18829795c66f8851e8"
+    },
+    {
+      "issue": "python/mypy#2546",
+      "ref": "python/mypy!2575"
+    },
+    {
+      "issue": "python/mypy#2546",
+      "ref": "python/mypy@aaa98208b109fe06feae3ce8efbd9c8332a280d4"
+    },
+    {
+      "issue": "python/mypy#2586",
+      "ref": "python/mypy!2588"
+    },
+    {
+      "issue": "python/mypy#2586",
+      "ref": "python/mypy@eef1a157cb23b36fa011ddbc6747ba1606b73376"
+    },
+    {
+      "issue": "python/mypy#2662",
+      "ref": "python/mypy!2664"
+    },
+    {
+      "issue": "python/mypy#2662",
+      "ref": "python/mypy@d1f972afd9e9a6d6002cae2b125908896a104a9a"
+    },
+    {
+      "issue": "python/mypy#2751",
+      "ref": "python/mypy!2767"
+    },
+    {
+      "issue": "python/mypy#2751",
+      "ref": "python/mypy@50e3fedd653de6f57ed009b1c7857280dfcd18d8"
+    },
+    {
+      "issue": "python/mypy#2778",
+      "ref": "python/mypy!2781"
+    },
+    {
+      "issue": "python/mypy#2779",
+      "ref": "python/mypy!2786"
+    },
+    {
+      "issue": "python/mypy#2779",
+      "ref": "python/mypy@7c102f08847c4cf31201596b77b9eaff69f4a2b1"
+    },
+    {
+      "issue": "python/mypy#2794",
+      "ref": "python/mypy!2866"
+    },
+    {
+      "issue": "python/mypy#2794",
+      "ref": "python/mypy@e1774a7cf5769ceffabb0ccb49724a8139ef6aed"
+    },
+    {
+      "issue": "python/mypy#292",
+      "ref": "python/mypy!1313"
+    },
+    {
+      "issue": "python/mypy#292",
+      "ref": "python/mypy@4233f7ad46b02a16ca8a81e6a052369fc8797124"
+    },
+    {
+      "issue": "python/mypy#3045",
+      "ref": "python/mypy!3133"
+    },
+    {
+      "issue": "python/mypy#3063",
+      "ref": "python/mypy!3103"
+    },
+    {
+      "issue": "python/mypy#3063",
+      "ref": "python/mypy@ad2b32e2372f510b9b14e2ed4a1f952fa9253bdb"
+    },
+    {
+      "issue": "python/mypy#3214",
+      "ref": "python/mypy!3233"
+    },
+    {
+      "issue": "python/mypy#3214",
+      "ref": "python/mypy@c6bd0c6c809bb3683e184f8d4142145de80b31c3"
+    },
+    {
+      "issue": "python/mypy#3231",
+      "ref": "python/mypy!3244"
+    },
+    {
+      "issue": "python/mypy#3231",
+      "ref": "python/mypy@8434c8a2df9b8eb2bdec78ddd387d2d855737420"
+    },
+    {
+      "issue": "python/mypy#3238",
+      "ref": "python/mypy!3242"
+    },
+    {
+      "issue": "python/mypy#3253",
+      "ref": "python/mypy!3255"
+    },
+    {
+      "issue": "python/mypy#3253",
+      "ref": "python/mypy@84ebd45d0f2d530bc39e911b65aeedb6d9bb2dc4"
+    },
+    {
+      "issue": "python/mypy#3301",
+      "ref": "python/mypy!3302"
+    },
+    {
+      "issue": "python/mypy#3311",
+      "ref": "python/mypy!3330"
+    },
+    {
+      "issue": "python/mypy#3311",
+      "ref": "python/mypy@24c20a8887fffaa94ab2106119b6326056f3afb1"
+    },
+    {
+      "issue": "python/mypy#3332",
+      "ref": "python/mypy!3342"
+    },
+    {
+      "issue": "python/mypy#3332",
+      "ref": "python/mypy@049c7fb24a80dd76d2feaa1c54639c57013f9e51"
+    },
+    {
+      "issue": "python/mypy#3415",
+      "ref": "python/mypy!3422"
+    },
+    {
+      "issue": "python/mypy#3415",
+      "ref": "python/mypy@71efcdb29226e1dd76b2fe95982c82588807173b"
+    },
+    {
+      "issue": "python/mypy#3503",
+      "ref": "python/mypy!3504"
+    },
+    {
+      "issue": "python/mypy#3503",
+      "ref": "python/mypy@cbb4ba8c31352dd793b1a101b5b834479b630c7c"
+    },
+    {
+      "issue": "python/mypy#3668",
+      "ref": "python/mypy!4830"
+    },
+    {
+      "issue": "python/mypy#3668",
+      "ref": "python/mypy@ad5b302bdceb7801a34ad9903801798b65013d90"
+    },
+    {
+      "issue": "python/mypy#3675",
+      "ref": "python/mypy!3678"
+    },
+    {
+      "issue": "python/mypy#3675",
+      "ref": "python/mypy@e03f41dc99383b362f5d97646d9607a91cc1cd00"
+    },
+    {
+      "issue": "python/mypy#3772",
+      "ref": "python/mypy!4011"
+    },
+    {
+      "issue": "python/mypy#3892",
+      "ref": "python/mypy!3954"
+    },
+    {
+      "issue": "python/mypy#3892",
+      "ref": "python/mypy@3db14517724fa1e49479ef8a22f8e1dbf33bba6e"
+    },
+    {
+      "issue": "python/mypy#4185",
+      "ref": "python/mypy!4199"
+    },
+    {
+      "issue": "python/mypy#4185",
+      "ref": "python/mypy@ae374af9c3f79c8f8c077687dde5ba30f742d8d8"
+    },
+    {
+      "issue": "python/mypy#4194",
+      "ref": "python/mypy!4341"
+    },
+    {
+      "issue": "python/mypy#4194",
+      "ref": "python/mypy@fbd23bfd20df2920f878e9e55e39f4aa71919319"
+    },
+    {
+      "issue": "python/mypy#4195",
+      "ref": "python/mypy!4199"
+    },
+    {
+      "issue": "python/mypy#4195",
+      "ref": "python/mypy@ae374af9c3f79c8f8c077687dde5ba30f742d8d8"
+    },
+    {
+      "issue": "python/mypy#4198",
+      "ref": "python/mypy!4199"
+    },
+    {
+      "issue": "python/mypy#4198",
+      "ref": "python/mypy@ae374af9c3f79c8f8c077687dde5ba30f742d8d8"
+    },
+    {
+      "issue": "python/mypy#4208",
+      "ref": "python/mypy!4199"
+    },
+    {
+      "issue": "python/mypy#4208",
+      "ref": "python/mypy@ae374af9c3f79c8f8c077687dde5ba30f742d8d8"
+    },
+    {
+      "issue": "python/mypy#4212",
+      "ref": "python/mypy!4353"
+    },
+    {
+      "issue": "python/mypy#4247",
+      "ref": "python/mypy!4251"
+    },
+    {
+      "issue": "python/mypy#4252",
+      "ref": "python/mypy!4253"
+    },
+    {
+      "issue": "python/mypy#4252",
+      "ref": "python/mypy!4256"
+    },
+    {
+      "issue": "python/mypy#4252",
+      "ref": "python/mypy@5168c2580ff81ba114776936bdeaf5d81812c34a"
+    },
+    {
+      "issue": "python/mypy#4252",
+      "ref": "python/mypy@ad6dd4ed6923a5eb6227fc9bfcb8e30a5e0fde53"
+    },
+    {
+      "issue": "python/mypy#4301",
+      "ref": "python/mypy!4327"
+    },
+    {
+      "issue": "python/mypy#4301",
+      "ref": "python/mypy@7d78c1e49a58c011fce2e3d5fbf76fdbe84ec8c3"
+    },
+    {
+      "issue": "python/mypy#4521",
+      "ref": "python/mypy!4522"
+    },
+    {
+      "issue": "python/mypy#4521",
+      "ref": "python/mypy@d2c04190b8d407476c535f30d07a9f6712e7b12a"
+    },
+    {
+      "issue": "python/mypy#465",
+      "ref": "python/mypy!4833"
+    },
+    {
+      "issue": "python/mypy#465",
+      "ref": "python/mypy@264dca7bf256a436d170e9b0d3e33e427e84e564"
+    },
+    {
+      "issue": "python/mypy#4663",
+      "ref": "python/mypy!4680"
+    },
+    {
+      "issue": "python/mypy#4663",
+      "ref": "python/mypy@1a8d326a016b394c9e86c89bcdc803f239ced3e9"
+    },
+    {
+      "issue": "python/mypy#4714",
+      "ref": "python/mypy!4721"
+    },
+    {
+      "issue": "python/mypy#4714",
+      "ref": "python/mypy@6f6297d0016812e8bf67455c99f2f53572973c01"
+    },
+    {
+      "issue": "python/mypy#481",
+      "ref": "python/mypy!2264"
+    },
+    {
+      "issue": "python/mypy#5097",
+      "ref": "python/mypy!5099"
+    },
+    {
+      "issue": "python/mypy#5097",
+      "ref": "python/mypy@7411cbe57a4c5c9de807b02b312ddef5c2fe1e89"
+    },
+    {
+      "issue": "python/mypy#5308",
+      "ref": "python/mypy!5894"
+    },
+    {
+      "issue": "python/mypy#5308",
+      "ref": "python/mypy@79dc1f0cdaaaf2db0e1232fea33b8954c4f6268f"
+    },
+    {
+      "issue": "python/mypy#5728",
+      "ref": "python/mypy!6078"
+    },
+    {
+      "issue": "python/mypy#5728",
+      "ref": "python/mypy@b9222664310f579daf52385d248d0977aac9d2fe"
+    },
+    {
+      "issue": "python/mypy#5757",
+      "ref": "python/mypy!5749"
+    },
+    {
+      "issue": "python/mypy#5757",
+      "ref": "python/mypy@2081eda5ed63fb4a9b73d4ab80234109f94e6519"
+    },
+    {
+      "issue": "python/mypy#5790",
+      "ref": "python/mypy!5808"
+    },
+    {
+      "issue": "python/mypy#5790",
+      "ref": "python/mypy@39f924bfb4bb79099bdc56b9c5c8e8eff4c9bd32"
+    },
+    {
+      "issue": "python/mypy#5807",
+      "ref": "python/mypy!6018"
+    },
+    {
+      "issue": "python/mypy#5884",
+      "ref": "python/mypy!5885"
+    },
+    {
+      "issue": "python/mypy#5884",
+      "ref": "python/mypy@bdc56042c8392e9ee6e466883b345d8da99a82c9"
+    },
+    {
+      "issue": "python/mypy#5891",
+      "ref": "python/mypy!5906"
+    },
+    {
+      "issue": "python/mypy#5891",
+      "ref": "python/mypy@88062da8836dd9bd1c6c2d72f3d57d39f8f704f4"
+    },
+    {
+      "issue": "python/mypy#5915",
+      "ref": "python/mypy!5920"
+    },
+    {
+      "issue": "python/mypy#5915",
+      "ref": "python/mypy@3c311c24323d20bbf7e13084ba16bcb99e8934d7"
+    },
+    {
+      "issue": "python/mypy#671",
+      "ref": "python/mypy!1077"
+    },
+    {
+      "issue": "python/mypy#704",
+      "ref": "python/mypy!1960"
+    },
+    {
+      "issue": "python/mypy#704",
+      "ref": "python/mypy@9a2352d71aba1dafb891672ae08c199043270ce6"
+    },
+    {
+      "issue": "python/mypy#7968",
+      "ref": "python/mypy!9414"
+    },
+    {
+      "issue": "python/mypy#7968",
+      "ref": "python/mypy@9d038469d80e36057c77e0a8a18831f829778f9d"
+    },
+    {
+      "issue": "python/mypy#815",
+      "ref": "python/mypy!1088"
+    },
+    {
+      "issue": "python/mypy#8627",
+      "ref": "python/mypy!8716"
+    },
+    {
+      "issue": "python/mypy#8627",
+      "ref": "python/mypy@125728a547f80ede4ecedc0ff7f890407d309caf"
+    },
+    {
+      "issue": "python/mypy#9208",
+      "ref": "python/mypy!9247"
+    },
+    {
+      "issue": "python/mypy#9208",
+      "ref": "python/mypy@21e160e5310a4c1fc8375558cba4ffdc399dd96c"
+    },
+    {
+      "issue": "python/mypy#9261",
+      "ref": "python/mypy!9268"
+    },
+    {
+      "issue": "python/mypy#9261",
+      "ref": "python/mypy@781caffa5c325b197e2c206a7322e671d2fee442"
+    }
+  ],
+  "user": "gvanrossum",
+  "user_id": 2894642,
+  "version": 1
+}

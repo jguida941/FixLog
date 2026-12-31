@@ -99,6 +99,8 @@ This is the same fix in both looks.
 
 > **dijkstra-dashboard** · Dec 16, 2026<br>A\* could select a more expensive route at small coordinate scales<br>[Issue #6](https://github.com/jguida941/dijkstra-dashboard/issues/6) · [PR #16](https://github.com/jguida941/dijkstra-dashboard/pull/16) · [Regression test](https://github.com/jguida941/dijkstra-dashboard/blob/c9d1b4b1716781076e5abb51271a5fe4b579dd98/tests/core/test_astar_order.py#L27-L44)
 
+[This example](examples/gvanrossum-mypy/README.md) is a whole page with `layout: list`.
+
 If a bug has no finished fix yet, both show a [label](HOW-IT-WORKS.md#what-each-label-means) such as `Proposed` or `Reverted` in place of the fix.
 
 ### When your log updates
