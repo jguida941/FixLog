@@ -163,17 +163,22 @@ class WorkflowSettings(unittest.TestCase):
                     b"| [DO-NOT-EXPORT: title of issue 4](" in self.outputs()[1], value
                 )
 
-    def test_the_layout_of_the_workflow_is_a_table_or_a_list(self):
+    def test_the_layout_of_the_workflow_is_a_table_a_list_or_cards(self):
         self.on_github("sync")
         table = self.outputs()
-        for text in ("grid", "true", "table, list", "lists"):
+        for text in ("grid", "true", "table, list", "lists", "card"):
             with self.subTest(text=text):
                 self.assertIn(
-                    'The "layout" must be "table" or "list".',
+                    'The "layout" must be "table", "list" or "cards".',
                     self.on_github("sync", rc=2, layout=text),
                 )
                 self.assertEqual(self.outputs(), table)
-        for text, value in (("list", "list"), (" List ", "list"), ("table", "table")):
+        for text, value in (
+            ("list", "list"),
+            (" Cards ", "cards"),
+            (" List ", "list"),
+            ("table", "table"),
+        ):
             with self.subTest(text=text):
                 self.on_github("sync", layout=text)
                 self.assertEqual(self.records()["workflow"]["values"], {"layout": value})
@@ -181,6 +186,8 @@ class WorkflowSettings(unittest.TestCase):
                     b"**compass** \xc2\xb7 Jan 10, 2026<br>" in self.outputs()[1], value == "list"
                 )
                 self.assertEqual(b"| Date | Project |" in self.outputs()[1], value == "table")
+                cards = list((self.root / "data").glob("card-*.svg"))
+                self.assertEqual(len(cards), 2 * len(self.counted()) if value == "cards" else 0)
 
     def test_the_workflow_turns_the_charts_on_and_off_and_names_their_theme(self):
         pictures = [
@@ -215,7 +222,7 @@ class WorkflowSettings(unittest.TestCase):
                     continue
                 self.assertIn(b"<picture>", self.outputs()[1])
                 for path, colors in zip(pictures, THEMES[theme].values()):
-                    self.assertIn(colors.bars, path.read_text())
+                    self.assertIn(colors.accent, path.read_text())
 
     def test_the_workflow_sets_colors_as_a_user_types_them(self):
         """The first text is what stands in the file, and the second is what YAML makes of it and GitHub hands over."""
@@ -332,6 +339,7 @@ class WorkflowSettings(unittest.TestCase):
             {"issue_titles": "true"},
             {"skip_if_all_commits_by_others": "true"},
             {"layout": "list"},
+            {"layout": "cards"},
             {"charts": "true"},
             {"charts": "true", "theme": "tokyo-night"},
         ):
