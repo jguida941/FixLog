@@ -107,7 +107,7 @@ If a bug has no finished fix yet, both show a [label](HOW-IT-WORKS.md#what-each-
 - When `fixlog.json` or the workflow file changes on the default branch
 - When you select **Run workflow** under **Actions → FixLog**
 
-**To change the time,** edit the `cron` line, where `'0 20 * * *'` means 20:00. Type your own time zone after `timezone:`, such as `"Europe/Berlin"`. Without a `timezone` line, GitHub reads the time as UTC. A run can start late when GitHub is busy, such as at the start of an hour.
+**To change the time,** edit the `cron` line, where `'0 20 * * *'` means 20:00. Type your own time zone after `timezone:`, such as `"Europe/Berlin"`. Without a `timezone` line, GitHub reads the time as UTC. When GitHub is busy, such as at the start of an hour, a run can start hours late, and GitHub may skip one. You lose no fix by that, because the next run finds it too.
 
 ### Settings in `fixlog.json`
 
@@ -131,6 +131,8 @@ You can also put settings in the file `fixlog.json`, next to the [entries you ad
 With the workflow file from the [README](README.md#start-your-own-log), you can leave out `user` and `repositories`, as in [this example](#edit-fixlogjson-by-hand).
 
 If a setting is in both files, the two values have to be the same. Otherwise FixLog stops and names the setting.
+
+GitHub uses a new value with the next run. On your computer, [run `fixlog sync`](HOW-IT-WORKS.md#fixlog-build-and-fixlog-check) after a change.
 
 ## Use it from the command line
 
