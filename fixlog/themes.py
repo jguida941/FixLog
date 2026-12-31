@@ -17,7 +17,7 @@ class Colors(NamedTuple):
     accent: str
 
 
-# A reader of the README sees the light or the dark colors, as set for their GitHub account.
+# Each picture has the light and the dark colors in it, and pictures.py says which ones a reader sees.
 THEMES = {
     "github": {
         "light": Colors(
@@ -53,7 +53,7 @@ THEMES = {
     },
 }
 
-# A card stands in a box that GitHub draws, and these are the backgrounds of that box.
+# A card stands in a box that GitHub draws. These are the backgrounds of that box, and so of the card too.
 CARD_BACKGROUNDS = {"light": "#f6f8fa", "dark": "#151b23"}
 
 # Each setting for a color, and the color of the theme that it replaces. A message proposes the first one that helps,
@@ -118,7 +118,7 @@ def hidden_part(colors):
 def card_colors(colors):
     """The colors of the cards in light and in dark, made from those of the charts.
 
-    GitHub's box takes the place of the background. A text that can't be read on it has its color from the theme
+    The background is that of GitHub's box around the card. A text that can't be read on it has its color from the theme
     "github", and an accent that is too pale for text has the color of the text.
     """
     on_cards = {}

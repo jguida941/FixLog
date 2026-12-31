@@ -142,12 +142,10 @@ def card(config, snapshot, row):
 
 
 def picture(chart_or_card, placement=""):
-    """The picture in the README. GitHub shows the dark file to a reader who has set a dark theme there."""
-    light, dark = [picture_file(chart_or_card.name, mode).as_posix() for mode in ("light", "dark")]
+    """The picture in the README."""
     return (
-        f'<picture><source media="(prefers-color-scheme: dark)" srcset="{dark}">'
-        f'<img src="{light}" width="{chart_or_card.shown_width}" {placement}'
-        f'alt="{html.escape(chart_or_card.description)}"></picture>'
+        f'<img src="{picture_file(chart_or_card.name).as_posix()}" width="{chart_or_card.shown_width}" '
+        f'{placement}alt="{html.escape(chart_or_card.description)}">'
     )
 
 
@@ -169,7 +167,8 @@ def render(config, snapshot, has_fixlog_json=True):
         "",
         *summary(config, snapshot, first_month, rows, all_rows, settings_link),
         "",
-        *(pictures + [""] if pictures else []),
+        # GitHub puts each chart in a paragraph of its own unless they are in one together.
+        *(["<p>", *pictures, "</p>", ""] if pictures else []),
         "## History",
         "",
     ]
