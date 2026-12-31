@@ -181,6 +181,40 @@ class Run(unittest.TestCase):
     def outputs(self):
         return tuple((self.root / p).read_bytes() for p in ("data/records.json", "README.md"))
 
+    def test_null_records_are_not_a_first_run(self):
+        self.assertIn("No records yet", self.cli("check", rc=2))
+        self.cli("sync")
+        records, readme = self.outputs()
+        path = self.root / "data/records.json"
+
+        inputs = (
+            b"null",
+            b"null\n",
+            b" \t\r\nnull \r\n",
+            "null".encode("utf-8-sig"),
+            "null".encode("utf-16"),
+            "null".encode("utf-16-le"),
+            "null".encode("utf-16-be"),
+            "null".encode("utf-32"),
+            "null".encode("utf-32-le"),
+            "null".encode("utf-32-be"),
+        )
+        for payload in inputs:
+            for args in (("check",), ("sync",), ("sync", "--changes-only")):
+                with self.subTest(payload=payload, args=args):
+                    self.api.calls.clear()
+                    path.write_bytes(payload)
+                    with patch("fixlog.cli.writer_lock") as lock:
+                        self.assertIn("data/records.json", self.cli(*args, rc=2))
+                    lock.assert_not_called()
+                    self.assertEqual(self.api.calls, [])
+                    self.assertEqual(self.outputs(), (payload, readme))
+
+        path.write_bytes(records)
+        self.cli("sync")
+        self.cli("check")
+        self.assertEqual(self.outputs(), (records, readme))
+
     def test_roundtrip_and_curation(self):
         authored = (self.root / "fixlog.json").read_bytes()
         self.cli("sync")

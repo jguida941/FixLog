@@ -169,11 +169,13 @@ class Log:
         self.bytes_at_start = self.current_bytes()
         fixlog_json_bytes, records_bytes = self.bytes_at_start
         self.fixlog_json = parse_fixlog_json(fixlog_json_bytes)
-        self.records = (
-            None
-            if records_bytes is None
-            else json.loads(records_bytes, object_pairs_hook=object_without_duplicate_keys)
-        )
+        if records_bytes is None:
+            self.records = None
+        else:
+            self.records = json.loads(
+                records_bytes, object_pairs_hook=object_without_duplicate_keys
+            )
+            need(isinstance(self.records, dict), "data/records.json must hold one JSON object.")
         self.config, self.workflow_record = settings_in_force(root, self.fixlog_json, self.records)
 
     def current_bytes(self):
