@@ -608,8 +608,14 @@ def validate_snapshot(snapshot, *, before_sync=False):
         )
     hidden_credits = snapshot.get("hidden_credits", {})
     need(isinstance(hidden_credits, dict), "Malformed discovery records.")
-    for issue, credit in hidden_credits.items():
-        validate_credit(issue, credit, repositories)
+    for issue, credits_of_issue in hidden_credits.items():
+        need(
+            isinstance(credits_of_issue, list) and credits_of_issue, "Malformed discovery records."
+        )
+        for credit in credits_of_issue:
+            validate_credit(issue, credit, repositories)
+        changes = [credit["ref"] for credit in credits_of_issue]
+        need(len(changes) == len(set(changes)), "Duplicate hidden credit.")
     suggested_links = set()
     for suggestion in suggestions:
         need_fields(suggestion, ("issue", "ref"))

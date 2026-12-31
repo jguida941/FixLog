@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from unittest.mock import patch
 
 from fixlog.model import Problem, validate_snapshot, wildcard_owner
 from tests import test_owner_repositories as fixture
@@ -136,15 +137,59 @@ class HiddenEntries(unittest.TestCase):
         self.show_again(LAMP_ISSUE)
         self.assertIn("Repository identity changed", self.cli("sync", rc=2))
 
-    def test_a_fix_that_took_the_place_of_a_hidden_one_stays(self):
-        self.cli("sync")
+    def hide_the_pull_so_that_its_merge_commit_takes_over(self):
+        """Hide only the pull request of a fix. Returns its merge commit, which counts as the fix now."""
         self.hide(LAMP_PULL)
         merge_commit = f"octo/lamp@{self.github.pulls['octo/lamp', 6]['merge_commit_sha']}"
         self.assertEqual(self.credited_changes(), {ISSUE: self.fix, LAMP_ISSUE: merge_commit})
+        return merge_commit
+
+    def test_a_fix_that_took_the_place_of_a_hidden_one_stays(self):
+        self.cli("sync")
+        merge_commit = self.hide_the_pull_so_that_its_merge_commit_takes_over()
         self.change_settings(since="2026-02-01")
         for _ in range(3):
             self.cli("sync")
             self.assertEqual(self.credited_changes(), {ISSUE: self.fix, LAMP_ISSUE: merge_commit})
+
+    def test_nothing_is_saved_again_after_a_merge_commit_took_over(self):
+        with patch("fixlog.cli.utc_today", return_value="2026-03-02"):
+            self.cli("sync")
+            self.hide_the_pull_so_that_its_merge_commit_takes_over()
+        saved = self.outputs()
+        for later_day in ("2026-03-03", "2026-03-04"):
+            with patch("fixlog.cli.utc_today", return_value=later_day):
+                self.cli("sync", "--changes-only")
+            self.assertEqual(self.outputs(), saved)
+
+    def test_a_pull_and_its_merge_commit_come_back_each_on_its_own(self):
+        for token in ("token", None):
+            for shown_again in ("pull", "commit", "both", "neither"):
+                for syncs_before_the_commit_is_hidden in (0, 2):
+                    with self.subTest(
+                        token=token, shown=shown_again, syncs=syncs_before_the_commit_is_hidden
+                    ):
+                        self.setUp()
+                        self.track("octo/*")
+                        self.cli("sync")
+                        merge_commit = self.hide_the_pull_so_that_its_merge_commit_takes_over()
+                        self.change_settings(since="2026-02-01")
+                        self.github.token = token
+                        for _ in range(syncs_before_the_commit_is_hidden):
+                            self.cli("sync")
+                        self.hide(merge_commit)
+                        self.assertEqual(self.credited_changes(), {ISSUE: self.fix})
+                        self.cli("sync")
+                        self.cli("check")
+                        refs, credited = {
+                            "pull": ([LAMP_PULL], LAMP_PULL),
+                            "commit": ([merge_commit], merge_commit),
+                            "both": ([LAMP_PULL, merge_commit], LAMP_PULL),
+                            "neither": ([], None),
+                        }[shown_again]
+                        self.show_again(*refs)
+                        self.cli("sync")
+                        self.assertEqual(self.credited_changes().get(LAMP_ISSUE), credited)
 
     def test_a_sync_goes_on_while_its_repository_is_private(self):
         self.cli("add", ISSUE, "--title", TITLE, "--full", self.fix)
@@ -189,21 +234,25 @@ class HiddenEntries(unittest.TestCase):
         self.hide(ISSUE)
         records = self.records()
         validate_snapshot(records)
-        credit = records["hidden_credits"][ISSUE]
+        (credit,) = records["hidden_credits"][ISSUE]
         for damaged in (
             [],
             None,
             {ISSUE: None},
-            {ISSUE: {**credit, "ref": "octo/lamp!6"}},
-            {ISSUE: {**credit, "ref": ISSUE}},
-            {ISSUE: {**credit, "event_id": "1"}},
-            {ISSUE: {**credit, "event_id": 0}},
-            {ISSUE: {**credit, "revision": None}},
-            {ISSUE: {**credit, "revision": "main"}},
-            {ISSUE: {**credit, "bug_label": ""}},
-            {ISSUE: {**credit, "title": TITLE}},
-            {"octo/unrelated#4": {**credit, "ref": "octo/unrelated!5"}},
-            {self.fix: credit},
+            {ISSUE: []},
+            {ISSUE: credit},
+            {ISSUE: [None]},
+            {ISSUE: [credit, credit]},
+            {ISSUE: [{**credit, "ref": "octo/lamp!6"}]},
+            {ISSUE: [{**credit, "ref": ISSUE}]},
+            {ISSUE: [{**credit, "event_id": "1"}]},
+            {ISSUE: [{**credit, "event_id": 0}]},
+            {ISSUE: [{**credit, "revision": None}]},
+            {ISSUE: [{**credit, "revision": "main"}]},
+            {ISSUE: [{**credit, "bug_label": ""}]},
+            {ISSUE: [{**credit, "title": TITLE}]},
+            {"octo/unrelated#4": [{**credit, "ref": "octo/unrelated!5"}]},
+            {self.fix: [credit]},
         ):
             with self.subTest(damaged), self.assertRaises(Problem):
                 validate_snapshot({**records, "hidden_credits": damaged})
