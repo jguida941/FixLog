@@ -371,7 +371,7 @@ jobs:
 ```
 
 - **Settings:** this step takes them from [`fixlog.json`](#settings-in-fixlogjson) only.
-- **With `commit: true`,** it commits and pushes `README.md` and `data/records.json`, and nothing else. Other files that your own steps have staged stay staged.
+- **With `commit: true`,** it commits and pushes `README.md` and `data/records.json`, and nothing else. Other files that your own steps have staged stay staged. If one of your steps changes `fixlog.json`, it has to commit and push that file before FixLog runs.
 - **Without it,** the new files stay in the job's folder, and nothing is pushed.
 - **The output `summary`** lists the entries that were added or removed.
 
