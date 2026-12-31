@@ -250,5 +250,81 @@ class GuideExamples(unittest.TestCase):
         )
 
 
+class ExampleOfOneBug(unittest.TestCase):
+    """The bug that HOW-IT-WORKS.md follows from its report to the README, step by step."""
+
+    cli = fixture.Run.cli
+    write_fixlog_json = GuideExamples.write_fixlog_json
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.github = FakeGitHub()
+        for login in ("your-login", "example"):
+            self.github.add_account(login)
+        self.github.add_repository("example/project")
+        github_patch = patch("fixlog.cli.GitHub", return_value=self.github)
+        github_patch.start()
+        self.addCleanup(github_patch.stop)
+        self.write_fixlog_json({"version": 1, "entries": [], "exclude": []})
+
+    def rows(self):
+        """The rows of the list in the README, as a reader sees them."""
+        readme = (self.root / "README.md").read_text(encoding="utf-8")
+        text = re.sub(r"\[((?:\\.|[^\]\\])+)\]\([^)]+\)", r"\1", readme).replace("\\#", "#")
+        return re.findall(r"(?m)^\| \d.+$", text)
+
+    def test_each_step_does_what_the_page_says(self):
+        [row_in_the_page] = re.findall(r"(?m)^\| 2026.+$", HOW_IT_WORKS)
+        bug, fix = "example/project#42", "example/project!51"
+
+        self.github.add_issue("example/project", 42, by="example", at="2026-12-01T12:00:00Z")
+        self.cli("sync")
+        self.assertNotIn(bug, self.cli("review"))
+        self.assertEqual(self.rows(), [])
+
+        self.github.add_pull("example/project", 51, by="your-login", body="Fixes #42")
+        self.cli("sync")
+        self.assertRegex(self.cli("review"), f"{bug}.+{fix}")
+        self.assertEqual(self.rows(), [])
+
+        self.github.merge_pull(
+            "example/project",
+            51,
+            by="your-login",
+            body="Fixes #42",
+            at="2026-12-16T12:00:00Z",
+            merged_by="example",
+        )
+        self.assertIn("Added: https://github.com/example/project/issues/42", self.cli("sync"))
+        [row] = self.rows()
+        self.assertEqual(row.split(" | ")[0], row_in_the_page.split(" | ")[0])
+        self.assertIn("**Merged**", (self.root / "README.md").read_text(encoding="utf-8"))
+        records = json.loads((self.root / "data/records.json").read_text(encoding="utf-8"))
+        proof = records["auto"][bug]
+        self.assertEqual((proof["ref"], proof["bug_label"]), (fix, "bug"))
+        self.assertTrue(proof["event_id"] and proof["revision"])
+        self.assertTrue(records["repos"]["example/project"]["default_tip"])
+
+        title = row_in_the_page.split(" | ")[2]
+        self.cli("add", bug, "--title", title, "--test", "tests/test_conversion.py")
+        self.cli("sync")
+        self.assertEqual(self.rows(), [row_in_the_page])
+        self.assertIn(
+            f"/blob/{proof['revision']}/tests/test_conversion.py",
+            (self.root / "README.md").read_text(encoding="utf-8"),
+        )
+
+        self.github.reopen_issue("example/project", 42, by="example", at="2026-12-20T12:00:00Z")
+        self.assertIn("No longer counted", self.cli("sync"))
+        [row] = self.rows()
+        self.assertIn("No attributable implementation", row)
+
+        self.write_fixlog_json({"version": 1, "entries": [], "exclude": []})
+        self.cli("sync")
+        self.assertEqual(self.rows(), [])
+
+
 if __name__ == "__main__":
     unittest.main()
