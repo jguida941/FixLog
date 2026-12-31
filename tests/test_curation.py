@@ -278,7 +278,7 @@ class CuratedLog(unittest.TestCase):
         self.assertNotIn(REPO + "!10", queue)
         self.assertNotIn(b"**Merged**", self.readme.read_bytes())
         self.assertIn(
-            "\n## History\n\nNo bugs listed yet. FixLog adds a bug when GitHub shows which of your changes closed it. "
+            "\n## History\n\nNo bugs listed yet. fixlog adds a bug when GitHub shows which of your changes closed it. "
             "You can also add one yourself.\n",
             self.readme.read_text(encoding="utf-8"),
         )

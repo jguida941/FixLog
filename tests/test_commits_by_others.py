@@ -1,4 +1,4 @@
-"""With "skip_if_all_commits_by_others" a fix that FixLog found is left out if other accounts wrote every commit in it."""
+"""With "skip_if_all_commits_by_others" a fix that fixlog found is left out if other accounts wrote every commit in it."""
 
 import json
 from unittest.mock import patch

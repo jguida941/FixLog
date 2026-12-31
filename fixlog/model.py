@@ -266,7 +266,7 @@ def bug_labels(config):
 
 
 def neutral_title(issue):
-    """The title of an issue that FixLog found by itself, as long as nobody typed one: none of GitHub's words."""
+    """The title of an issue that fixlog found by itself, as long as nobody typed one: none of GitHub's words."""
     return f"Public issue #{ref_parts(issue)[2]}"
 
 
@@ -671,7 +671,7 @@ def validate_facts(ref, facts, snapshot, before_sync):
 
 
 def validate_credit(issue, credit, repositories, optional_fields=()):
-    """Check a credit that FixLog gave without the user, apart from what the records say of its issue and its change."""
+    """Check a credit that fixlog gave without the user, apart from what the records say of its issue and its change."""
     repository, _, _ = ref_parts(need_tracked_ref(issue, repositories, "#"))
     comes_from_comment = isinstance(credit, dict) and "comment_id" in credit
     need_fields(

@@ -1,6 +1,6 @@
 """Settings from the workflow file of a log.
 
-On GitHub, the FixLog workflow hands over the values that stand under "with:". The records keep them, so that a
+On GitHub, the fixlog workflow hands over the values that stand under "with:". The records keep them, so that a
 computer uses the same ones, and keep a fingerprint of the workflow file, so that a computer notices a newer file.
 """
 
@@ -67,7 +67,7 @@ def workflow_record_from_inputs(root, workflow_inputs):
         name: text for name, text in json.loads(workflow_inputs).items() if text not in ("", None)
     }
     for name in input_texts:
-        need(name in SETTING_PARSERS, f'The workflow sets "{name}", which isn\'t a FixLog setting.')
+        need(name in SETTING_PARSERS, f'The workflow sets "{name}", which isn\'t a fixlog setting.')
     path = os.environ["GITHUB_WORKFLOW_REF"].split("@")[0].split("/", 2)[2]
     return {
         "path": path,
@@ -132,7 +132,7 @@ def settings_in_force(root, fixlog_json, records):
         try:
             validate_saved_records(records, before_sync=True)
         except Problem as exc:
-            advice = f"FixLog can't read their copy in the records. {exc}"
+            advice = f"fixlog can't read their copy in the records. {exc}"
     need(
         not missing,
         (

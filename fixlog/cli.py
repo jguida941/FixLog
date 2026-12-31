@@ -30,7 +30,7 @@ from .model import (
     validate_snapshot,
     validated_config,
 )
-from .render import MARK, render
+from .render import MARK, MARK_BEFORE_RENAME, render
 from .workflow_settings import settings_in_force
 
 # The files of a log, inside its folder.
@@ -200,7 +200,10 @@ class Log:
     def need_generated_readme(self):
         readme = self.root / README
         need(
-            not readme.exists() or readme.read_text(encoding="utf-8").startswith(MARK + "\n"),
+            not readme.exists()
+            or readme.read_text(encoding="utf-8").startswith(
+                (MARK + "\n", MARK_BEFORE_RENAME + "\n")
+            ),
             "Refusing to overwrite an existing, non-generated README.",
         )
 

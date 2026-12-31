@@ -30,7 +30,7 @@ class HiddenEntries(unittest.TestCase):
         path.write_text(json.dumps({**json.loads(path.read_text()), **settings}))
 
     def log_without_candidates(self):
-        """The README and the records, without the list of what else FixLog found. A hidden change isn't on it."""
+        """The README and the records, without the list of what else fixlog found. A hidden change isn't on it."""
         records = self.records()
         del records["candidates"]
         return self.outputs()[1], records
@@ -99,7 +99,7 @@ class HiddenEntries(unittest.TestCase):
 
     def test_it_is_refused_if_its_repository_was_deleted_and_made_again(self):
         entries = {
-            "found by FixLog": (),
+            "found by fixlog": (),
             "with a typed title": ("add", ISSUE, "--title", TITLE),
             "linked by hand": ("add", ISSUE, "--title", TITLE, "--full", self.fix),
         }
