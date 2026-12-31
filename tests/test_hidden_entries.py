@@ -264,9 +264,9 @@ class HiddenEntries(unittest.TestCase):
         self.assertEqual(self.outputs(), before)
 
     def test_a_hidden_fix_stays_if_only_one_answer_says_that_its_repository_is_gone(self):
-        """A sync asks about the repository twice while another fix from it is still shown. It stops if only the second
-        answer says that the repository is gone."""
-        for wrong_answer, rc in ((1, 0), (2, 2)):
+        """A sync asks for the repository by its name twice while another fix from it is still shown, and stops if only
+        one answer says that it is gone. No other fix may leave the log either."""
+        for wrong_answer in (1, 2):
             with self.subTest(wrong_answer=wrong_answer):
                 self.setUp()
                 self.github.add_issue("octo/compass", 9, by="friend")
@@ -286,10 +286,10 @@ class HiddenEntries(unittest.TestCase):
                     return answer(path)
 
                 with patch.object(self.github, "get", get):
-                    self.cli("sync", rc=rc)
+                    self.cli("sync", rc=2)
                 self.show_again(ISSUE)
                 self.cli("sync")
-                self.assertEqual(self.credited_changes().get(ISSUE), before[ISSUE])
+                self.assertEqual(self.credited_changes(), before)
 
     def test_a_hidden_fix_stays_if_only_another_repository_turns_private(self):
         self.cli("sync")
